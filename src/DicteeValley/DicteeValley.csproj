@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The SMAPI mod: menu, gate and rewards. All quiz logic lives in DicteeValley.Core. -->
+  <PropertyGroup>
+    <AssemblyName>DicteeValley</AssemblyName>
+    <RootNamespace>DicteeValley</RootNamespace>
+    <Version>0.1.0</Version>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>CS1591;nullable</WarningsAsErrors>
+    <EnableHarmony>false</EnableHarmony>
+    <!-- Ship DicteeValley.Core.dll next to the mod DLL. -->
+    <BundleExtraAssemblies>ThirdParty</BundleExtraAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.4.0" />
+    <ProjectReference Include="../DicteeValley.Core/DicteeValley.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Seed word files are deployed with the mod; the parent drops new weeks into Mods/DicteeValley/words. -->
+    <None Update="words\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

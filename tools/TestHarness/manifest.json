@@ -1,0 +1,9 @@
+{
+  "Name": "Dictee Test Harness",
+  "Author": "Boyd",
+  "Version": "0.0.1",
+  "Description": "Dev-only: console commands to drive Dictée Valley in automated in-game checks.",
+  "UniqueID": "Boyd.DicteeTestHarness",
+  "EntryDll": "DicteeTestHarness.dll",
+  "MinimumApiVersion": "4.0.0"
+}

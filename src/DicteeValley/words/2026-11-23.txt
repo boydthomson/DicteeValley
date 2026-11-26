@@ -1,0 +1,10 @@
+# Semaine du 23 novembre  (lines starting with # are ignored)
+dictée: 2026-11-27
+
+mots:
+un animateur, local/locaux, un auditeur, une discipline, se succéder,
+un milieu/des milieux, la natation, le cyclisme, un genou/des genoux, dangereuse.
+Des cailloux, des pneus, une combinaison, un détail, des choix.
+
+verbes imparfait:
+aller, avoir, devoir, être, faire, finir, mettre, pouvoir, prendre et venir

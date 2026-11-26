@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain .NET tests for the quiz logic: no game dependency. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/DicteeValley.Core/DicteeValley.Core.csproj" />
+    <!-- The real shipped data files are the test fixtures. -->
+    <None Include="../../src/DicteeValley/words/*.txt" Link="seed/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/DicteeValley/assets/conjugations.json" Link="seed/conjugations.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure quiz logic: no Stardew Valley / SMAPI references, so it is unit-testable. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <RootNamespace>DicteeValley.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Missing XML doc comments on public members fail the build (project code standard). -->
+    <WarningsAsErrors>CS1591;nullable</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

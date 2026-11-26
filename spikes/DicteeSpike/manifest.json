@@ -1,0 +1,9 @@
+{
+  "Name": "Dictee Spike",
+  "Author": "Boyd",
+  "Version": "0.0.1",
+  "Description": "Throwaway risk spikes for Dictée Valley (text entry, blocking menu, audio).",
+  "UniqueID": "Boyd.DicteeSpike",
+  "EntryDll": "DicteeSpike.dll",
+  "MinimumApiVersion": "4.0.0"
+}

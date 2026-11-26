@@ -1,0 +1,36 @@
+AUDIO: Data/AudioChanges edited (entries added)
+GLYPHS: smallFont: missing=[œŒ] (266 glyphs in font)
+GLYPHS: dialogueFont: missing=[œŒ] (266 glyphs in font)
+GLYPHS: tinyFont: missing=[œŒ] (266 glyphs in font)
+GLYPHS: asset Fonts/SmallFont.fr-FR: missing=[] (409 glyphs)
+GLYPHS: asset Fonts/SpriteFont1.fr-FR: missing=[] (409 glyphs)
+GLYPHS: asset Fonts/tinyFont.fr-FR: load failed (ContentLoadException)
+GLYPHS: asset Fonts/SmallFont: missing=[œŒ] (266 glyphs)
+GLYPHS: asset Fonts/SpriteFont1: missing=[œŒ] (266 glyphs)
+GLYPHS: SpriteText width of 'cœur'=96 vs 'cur'=72
+TEXT: direct RecieveTextInput -> 'éèêëàâçîïôùûœÉÈÊÀÇŒ'’' equal=True
+SHOT: wrote spike_text_direct.png
+TEXT: real keyboard path -> TextBox.Text='àçœ'ù' Window.TextInput chars='àçœ'ù'
+SHOT: wrote spike_text_typed.png
+BLOCK: loading save <save>
+MENU: TitleMenu -> null
+BLOCK: SaveLoaded fired. activeMenu=null time=600
+BLOCK: DayStarted fired. activeMenu=SpikeMenu (ours still up: True)
+MENU: null -> SpikeMenu
+BLOCK: t+2s menuIsOurs=True time=600 shouldTimePass=False canMove=True playerFree=False
+BLOCK: after simulated Esc/E/B/Start menuIsOurs=True
+MENU: SpikeMenu -> null
+BLOCK: menu was replaced/closed while gate active; reopening (count=1)
+MENU: null -> SpikeMenu
+BLOCK: after Game1.exitActiveMenu() menuIsOurs=True reopenCount=1
+BLOCK: after real Esc/E keys + 15s: menuIsOurs=True keysSeenByMenu=[Escape,E,I,E,N] box='eétaient' time=600 (opened at 600) reopenCount=1
+SHOT: wrote spike_block.png
+MENU: SpikeMenu -> null
+BLOCK: released. activeMenu=null canMove=True playerFree=True subscriberNull=True
+AUDIO: wav SoundEffect.FromStream OK duration=0.60s state=Playing
+AUDIO: ogg SoundEffect.FromStream(stream, vorbis:true) OK duration=0.60s
+AUDIO: runtime CueDefinition added; soundBank.Exists=True
+AUDIO: Data/AudioChanges cue 'dictee_ac_wav' exists=True
+AUDIO: Data/AudioChanges cue 'dictee_ac_ogg' exists=True
+BLOCK: 11s after release time=610 (was 600) -> clock running=True
+DONE

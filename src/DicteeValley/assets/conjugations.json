@@ -1,0 +1,60 @@
+{
+  // Hand-checked conjugations: verb -> tense -> [je, tu, il/elle/on, nous, vous, ils/elles].
+  // Forms are written WITHOUT the pronoun; the mod adds it (and handles j' elision).
+  // To support a new verb or tense, add it here. Anything missing is skipped with a warning.
+  "aller": {
+    "présent":      ["vais", "vas", "va", "allons", "allez", "vont"],
+    "imparfait":    ["allais", "allais", "allait", "allions", "alliez", "allaient"],
+    "futur simple": ["irai", "iras", "ira", "irons", "irez", "iront"]
+  },
+  "avoir": {
+    "présent":      ["ai", "as", "a", "avons", "avez", "ont"],
+    "imparfait":    ["avais", "avais", "avait", "avions", "aviez", "avaient"],
+    "futur simple": ["aurai", "auras", "aura", "aurons", "aurez", "auront"]
+  },
+  "devoir": {
+    "présent":      ["dois", "dois", "doit", "devons", "devez", "doivent"],
+    "imparfait":    ["devais", "devais", "devait", "devions", "deviez", "devaient"],
+    "futur simple": ["devrai", "devras", "devra", "devrons", "devrez", "devront"]
+  },
+  "être": {
+    "présent":      ["suis", "es", "est", "sommes", "êtes", "sont"],
+    "imparfait":    ["étais", "étais", "était", "étions", "étiez", "étaient"],
+    "futur simple": ["serai", "seras", "sera", "serons", "serez", "seront"]
+  },
+  "faire": {
+    "présent":      ["fais", "fais", "fait", "faisons", "faites", "font"],
+    "imparfait":    ["faisais", "faisais", "faisait", "faisions", "faisiez", "faisaient"],
+    "futur simple": ["ferai", "feras", "fera", "ferons", "ferez", "feront"]
+  },
+  "finir": {
+    "présent":      ["finis", "finis", "finit", "finissons", "finissez", "finissent"],
+    "imparfait":    ["finissais", "finissais", "finissait", "finissions", "finissiez", "finissaient"],
+    "futur simple": ["finirai", "finiras", "finira", "finirons", "finirez", "finiront"]
+  },
+  "mettre": {
+    "présent":      ["mets", "mets", "met", "mettons", "mettez", "mettent"],
+    "imparfait":    ["mettais", "mettais", "mettait", "mettions", "mettiez", "mettaient"],
+    "futur simple": ["mettrai", "mettras", "mettra", "mettrons", "mettrez", "mettront"]
+  },
+  "pouvoir": {
+    "présent":      ["peux", "peux", "peut", "pouvons", "pouvez", "peuvent"],
+    "imparfait":    ["pouvais", "pouvais", "pouvait", "pouvions", "pouviez", "pouvaient"],
+    "futur simple": ["pourrai", "pourras", "pourra", "pourrons", "pourrez", "pourront"]
+  },
+  "prendre": {
+    "présent":      ["prends", "prends", "prend", "prenons", "prenez", "prennent"],
+    "imparfait":    ["prenais", "prenais", "prenait", "prenions", "preniez", "prenaient"],
+    "futur simple": ["prendrai", "prendras", "prendra", "prendrons", "prendrez", "prendront"]
+  },
+  "venir": {
+    "présent":      ["viens", "viens", "vient", "venons", "venez", "viennent"],
+    "imparfait":    ["venais", "venais", "venait", "venions", "veniez", "venaient"],
+    "futur simple": ["viendrai", "viendras", "viendra", "viendrons", "viendrez", "viendront"]
+  },
+  "acheter": {
+    "présent":      ["achète", "achètes", "achète", "achetons", "achetez", "achètent"],
+    "imparfait":    ["achetais", "achetais", "achetait", "achetions", "achetiez", "achetaient"],
+    "futur simple": ["achèterai", "achèteras", "achètera", "achèterons", "achèterez", "achèteront"]
+  }
+}

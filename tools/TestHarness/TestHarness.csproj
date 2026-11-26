@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dev-only helper mod for automated in-game checks. Never ship or leave it installed on the player's machine. -->
+  <PropertyGroup>
+    <AssemblyName>DicteeTestHarness</AssemblyName>
+    <RootNamespace>DicteeTestHarness</RootNamespace>
+    <Version>0.0.1</Version>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableHarmony>false</EnableHarmony>
+    <EnableModZip>false</EnableModZip>
+    <!-- Only deployed when explicitly requested: dotnet build -p:EnableModDeploy=true -->
+    <EnableModDeploy>false</EnableModDeploy>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.4.0" />
+  </ItemGroup>
+</Project>
