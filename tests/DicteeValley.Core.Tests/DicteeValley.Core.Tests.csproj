@@ -16,5 +16,8 @@
     <!-- The real shipped data files are the test fixtures. -->
     <None Include="../../src/DicteeValley/words/*.txt" Link="seed/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/DicteeValley/assets/conjugations.json" Link="seed/conjugations.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/DicteeValley/assets/conjugations.es.json" Link="seed/conjugations.es.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/DicteeValley/languages/es.json" Link="seed/languages/es.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/DicteeValley/words/es/*.txt" Link="seed/es/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -46,7 +46,7 @@ namespace DicteeTestHarness
                 this.Say("exitActiveMenu called");
             }));
             helper.ConsoleCommands.Add("th_state", "Print the game state.", (_, _) => this.Run(() =>
-                this.Say($"state menu={Game1.activeClickableMenu?.GetType().Name ?? "null"} readyToClose={Game1.activeClickableMenu?.readyToClose()} worldReady={Context.IsWorldReady} playerFree={Context.IsPlayerFree} time={Game1.timeOfDay} money={(Context.IsWorldReady ? Game1.player.Money : -1)} viewport={Game1.uiViewport.Width}x{Game1.uiViewport.Height}")));
+                this.Say($"state menu={Game1.activeClickableMenu?.GetType().Name ?? "null"} readyToClose={Game1.activeClickableMenu?.readyToClose()} worldReady={Context.IsWorldReady} playerFree={Context.IsPlayerFree} location={(Context.IsWorldReady ? Game1.currentLocation?.Name : "none")} fading={Game1.fadeToBlack || Game1.globalFade} active={Game1.game1.IsActive} timePasses={Game1.shouldTimePass()} interval={Game1.gameTimeInterval} time={Game1.timeOfDay} money={(Context.IsWorldReady ? Game1.player.Money : -1)} viewport={Game1.uiViewport.Width}x{Game1.uiViewport.Height}")));
             helper.ConsoleCommands.Add("th_shot", "Save a screenshot of the active menu: th_shot <file.png>.", (_, args) => this.Run(() => this.Shot(args[0])));
             helper.ConsoleCommands.Add("th_answer", "Answer the open question dialogue with a response key, e.g. th_answer oui.", (_, args) => this.Run(() =>
             {
@@ -77,6 +77,11 @@ namespace DicteeTestHarness
         /// <summary>Auto-load the save named in the TH_SAVE environment variable once the title screen is up.</summary>
         private void OnTick(object? sender, UpdateTickedEventArgs e)
         {
+            // Automated runs happen in an unfocused window; without this the game pauses itself mid-fade.
+            // In memory only: the harness never saves the game or its options.
+            if (Game1.options != null && Game1.options.pauseWhenOutOfFocus)
+                Game1.options.pauseWhenOutOfFocus = false;
+
             string? save = Environment.GetEnvironmentVariable("TH_SAVE");
             if (this.loaded || string.IsNullOrEmpty(save) || Game1.activeClickableMenu is not TitleMenu)
                 return;

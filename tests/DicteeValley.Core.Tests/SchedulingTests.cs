@@ -173,7 +173,7 @@ namespace DicteeValley.Core.Tests
         {
             var plan = Enumerable.Range(0, 5).Select(i => new Question { Id = "q" + i, Answer = "mot" + i }).ToList();
             var state = new ProgressState();
-            var session = new PracticeSession(plan, 5, new FrenchGrader(), new LeitnerScheduler(new Random(6)), state);
+            var session = new PracticeSession(plan, 5, new LanguageGrader(), new LeitnerScheduler(new Random(6)), state);
 
             for (int i = 0; i < 5; i++)
             {
@@ -193,7 +193,7 @@ namespace DicteeValley.Core.Tests
         {
             var plan = Enumerable.Range(0, 5).Select(i => new Question { Id = "q" + i, Answer = "mot" + i }).ToList();
             var state = new ProgressState();
-            var session = new PracticeSession(plan, 5, new FrenchGrader(), new LeitnerScheduler(new Random(7)), state);
+            var session = new PracticeSession(plan, 5, new LanguageGrader(), new LeitnerScheduler(new Random(7)), state);
 
             Assert.False(session.Submit("faux").IsCorrect);
             Assert.Equal(SessionPhase.Retyping, session.Phase);
@@ -228,7 +228,7 @@ namespace DicteeValley.Core.Tests
         public void Session_EmptyAnswerIsIgnored()
         {
             var plan = new List<Question> { new Question { Id = "q", Answer = "mot" } };
-            var session = new PracticeSession(plan, 1, new FrenchGrader(), new LeitnerScheduler(), new ProgressState());
+            var session = new PracticeSession(plan, 1, new LanguageGrader(), new LeitnerScheduler(), new ProgressState());
 
             Assert.Equal(Verdict.Empty, session.Submit("  ").Verdict);
 
@@ -242,12 +242,12 @@ namespace DicteeValley.Core.Tests
         public void Session_ShortOrEmptyPlan()
         {
             var plan = new List<Question> { new Question { Id = "q", Answer = "mot" } };
-            var session = new PracticeSession(plan, 3, new FrenchGrader(), new LeitnerScheduler(), new ProgressState());
+            var session = new PracticeSession(plan, 3, new LanguageGrader(), new LeitnerScheduler(), new ProgressState());
             for (int i = 0; i < 3; i++)
                 session.Submit("mot");
             Assert.Equal(SessionPhase.Finished, session.Phase);
 
-            var empty = new PracticeSession(new List<Question>(), 3, new FrenchGrader(), new LeitnerScheduler(), new ProgressState());
+            var empty = new PracticeSession(new List<Question>(), 3, new LanguageGrader(), new LeitnerScheduler(), new ProgressState());
             Assert.Equal(SessionPhase.Finished, empty.Phase);
             Assert.False(empty.IsPerfect);
         }

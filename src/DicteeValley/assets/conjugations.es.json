@@ -1,0 +1,94 @@
+{
+  // Conjugaciones revisadas a mano: verbo -> tiempo -> [yo, tú, él/ella/usted, nosotros, vosotros, ellos/ellas/ustedes].
+  // Hand-checked Spanish conjugations, written WITHOUT the pronoun. Add verbs or tenses here; anything missing is skipped with a warning.
+  "ser": {
+    "presente":   ["soy", "eres", "es", "somos", "sois", "son"],
+    "imperfecto": ["era", "eras", "era", "éramos", "erais", "eran"],
+    "preterito":  ["fui", "fuiste", "fue", "fuimos", "fuisteis", "fueron"],
+    "futuro":     ["seré", "serás", "será", "seremos", "seréis", "serán"]
+  },
+  "estar": {
+    "presente":   ["estoy", "estás", "está", "estamos", "estáis", "están"],
+    "imperfecto": ["estaba", "estabas", "estaba", "estábamos", "estabais", "estaban"],
+    "preterito":  ["estuve", "estuviste", "estuvo", "estuvimos", "estuvisteis", "estuvieron"],
+    "futuro":     ["estaré", "estarás", "estará", "estaremos", "estaréis", "estarán"]
+  },
+  "tener": {
+    "presente":   ["tengo", "tienes", "tiene", "tenemos", "tenéis", "tienen"],
+    "imperfecto": ["tenía", "tenías", "tenía", "teníamos", "teníais", "tenían"],
+    "preterito":  ["tuve", "tuviste", "tuvo", "tuvimos", "tuvisteis", "tuvieron"],
+    "futuro":     ["tendré", "tendrás", "tendrá", "tendremos", "tendréis", "tendrán"]
+  },
+  "hacer": {
+    "presente":   ["hago", "haces", "hace", "hacemos", "hacéis", "hacen"],
+    "imperfecto": ["hacía", "hacías", "hacía", "hacíamos", "hacíais", "hacían"],
+    "preterito":  ["hice", "hiciste", "hizo", "hicimos", "hicisteis", "hicieron"],
+    "futuro":     ["haré", "harás", "hará", "haremos", "haréis", "harán"]
+  },
+  "ir": {
+    "presente":   ["voy", "vas", "va", "vamos", "vais", "van"],
+    "imperfecto": ["iba", "ibas", "iba", "íbamos", "ibais", "iban"],
+    "preterito":  ["fui", "fuiste", "fue", "fuimos", "fuisteis", "fueron"],
+    "futuro":     ["iré", "irás", "irá", "iremos", "iréis", "irán"]
+  },
+  "poder": {
+    "presente":   ["puedo", "puedes", "puede", "podemos", "podéis", "pueden"],
+    "imperfecto": ["podía", "podías", "podía", "podíamos", "podíais", "podían"],
+    "preterito":  ["pude", "pudiste", "pudo", "pudimos", "pudisteis", "pudieron"],
+    "futuro":     ["podré", "podrás", "podrá", "podremos", "podréis", "podrán"]
+  },
+  "decir": {
+    "presente":   ["digo", "dices", "dice", "decimos", "decís", "dicen"],
+    "imperfecto": ["decía", "decías", "decía", "decíamos", "decíais", "decían"],
+    "preterito":  ["dije", "dijiste", "dijo", "dijimos", "dijisteis", "dijeron"],
+    "futuro":     ["diré", "dirás", "dirá", "diremos", "diréis", "dirán"]
+  },
+  "ver": {
+    "presente":   ["veo", "ves", "ve", "vemos", "veis", "ven"],
+    "imperfecto": ["veía", "veías", "veía", "veíamos", "veíais", "veían"],
+    "preterito":  ["vi", "viste", "vio", "vimos", "visteis", "vieron"],
+    "futuro":     ["veré", "verás", "verá", "veremos", "veréis", "verán"]
+  },
+  "dar": {
+    "presente":   ["doy", "das", "da", "damos", "dais", "dan"],
+    "imperfecto": ["daba", "dabas", "daba", "dábamos", "dabais", "daban"],
+    "preterito":  ["di", "diste", "dio", "dimos", "disteis", "dieron"],
+    "futuro":     ["daré", "darás", "dará", "daremos", "daréis", "darán"]
+  },
+  "saber": {
+    "presente":   ["sé", "sabes", "sabe", "sabemos", "sabéis", "saben"],
+    "imperfecto": ["sabía", "sabías", "sabía", "sabíamos", "sabíais", "sabían"],
+    "preterito":  ["supe", "supiste", "supo", "supimos", "supisteis", "supieron"],
+    "futuro":     ["sabré", "sabrás", "sabrá", "sabremos", "sabréis", "sabrán"]
+  },
+  "querer": {
+    "presente":   ["quiero", "quieres", "quiere", "queremos", "queréis", "quieren"],
+    "imperfecto": ["quería", "querías", "quería", "queríamos", "queríais", "querían"],
+    "preterito":  ["quise", "quisiste", "quiso", "quisimos", "quisisteis", "quisieron"],
+    "futuro":     ["querré", "querrás", "querrá", "querremos", "querréis", "querrán"]
+  },
+  "venir": {
+    "presente":   ["vengo", "vienes", "viene", "venimos", "venís", "vienen"],
+    "imperfecto": ["venía", "venías", "venía", "veníamos", "veníais", "venían"],
+    "preterito":  ["vine", "viniste", "vino", "vinimos", "vinisteis", "vinieron"],
+    "futuro":     ["vendré", "vendrás", "vendrá", "vendremos", "vendréis", "vendrán"]
+  },
+  "hablar": {
+    "presente":   ["hablo", "hablas", "habla", "hablamos", "habláis", "hablan"],
+    "imperfecto": ["hablaba", "hablabas", "hablaba", "hablábamos", "hablabais", "hablaban"],
+    "preterito":  ["hablé", "hablaste", "habló", "hablamos", "hablasteis", "hablaron"],
+    "futuro":     ["hablaré", "hablarás", "hablará", "hablaremos", "hablaréis", "hablarán"]
+  },
+  "comer": {
+    "presente":   ["como", "comes", "come", "comemos", "coméis", "comen"],
+    "imperfecto": ["comía", "comías", "comía", "comíamos", "comíais", "comían"],
+    "preterito":  ["comí", "comiste", "comió", "comimos", "comisteis", "comieron"],
+    "futuro":     ["comeré", "comerás", "comerá", "comeremos", "comeréis", "comerán"]
+  },
+  "vivir": {
+    "presente":   ["vivo", "vives", "vive", "vivimos", "vivís", "viven"],
+    "imperfecto": ["vivía", "vivías", "vivía", "vivíamos", "vivíais", "vivían"],
+    "preterito":  ["viví", "viviste", "vivió", "vivimos", "vivisteis", "vivieron"],
+    "futuro":     ["viviré", "vivirás", "vivirá", "viviremos", "viviréis", "vivirán"]
+  }
+}

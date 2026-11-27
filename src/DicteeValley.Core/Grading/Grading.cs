@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Logging;
 using DicteeValley.Core.Questions;
 using DicteeValley.Core.Text;
@@ -74,31 +75,33 @@ namespace DicteeValley.Core.Grading
     /// <summary>Splits a phrase into its leading article/pronoun and the rest ("un genou" → "un" + "genou").</summary>
     public static class LeadWord
     {
-        /// <summary>Articles and determiners which are followed by a space.</summary>
-        private static readonly string[] Determiners = { "un", "une", "des", "le", "la", "les", "du", "de", "au", "aux" };
-
         /// <summary>Split a comparison key into lead word and rest.</summary>
         /// <param name="key">The phrase, already passed through <see cref="FrenchText.Key"/>.</param>
         /// <param name="lead">The lead word including its trailing space or apostrophe ("un ", "l'", "se "), or empty.</param>
         /// <param name="rest">The remainder of the phrase.</param>
-        public static void Split(string key, out string lead, out string rest)
+        /// <param name="language">The language whose articles apply; null for French.</param>
+        public static void Split(string key, out string lead, out string rest, LanguagePack? language = null)
         {
+            language ??= LanguagePack.Default;
             lead = "";
             rest = key;
 
             // Elided forms: l'auditeur, d'abord, s'affronter.
-            if (key.Length > 2 && key[1] == '\'' && "lds".IndexOf(key[0]) >= 0)
+            foreach (string elided in language.ElidedLeads)
             {
-                lead = key.Substring(0, 2);
-                rest = key.Substring(2);
-                return;
+                if (elided.Length > 0 && key.Length > elided.Length && key.StartsWith(elided, StringComparison.Ordinal))
+                {
+                    lead = elided;
+                    rest = key.Substring(elided.Length);
+                    return;
+                }
             }
 
             int space = key.IndexOf(' ');
             if (space <= 0 || space == key.Length - 1)
                 return;
             string first = key.Substring(0, space);
-            if (first == "se" || Determiners.Contains(first))
+            if (language.Determiners.Contains(first) || language.ReflexiveLeads.Contains(first))
             {
                 lead = key.Substring(0, space + 1);
                 rest = key.Substring(space + 1);
@@ -107,24 +110,30 @@ namespace DicteeValley.Core.Grading
 
         /// <summary>Whether a lead word is the reflexive pronoun (se / s') rather than a determiner.</summary>
         /// <param name="lead">The lead word from <see cref="Split"/>.</param>
-        /// <returns>True for "se " and "s'".</returns>
-        public static bool IsReflexive(string lead)
+        /// <param name="language">The language whose pronouns apply; null for French.</param>
+        /// <returns>True for "se " and "s'" in French.</returns>
+        public static bool IsReflexive(string lead, LanguagePack? language = null)
         {
-            return lead == "se " || lead == "s'";
+            return (language ?? LanguagePack.Default).ReflexiveLeads.Contains(lead.TrimEnd(' '));
         }
     }
 
-    /// <summary>The standard grader: accents count, case and apostrophe style do not, and misses get specific French feedback.</summary>
-    public sealed class FrenchGrader : IGrader
+    /// <summary>The standard grader: accents count, case and apostrophe style do not, and misses get specific feedback in the practised language.</summary>
+    public sealed class LanguageGrader : IGrader
     {
         /// <summary>Where to log.</summary>
         private readonly IDicteeLogger logger;
 
+        /// <summary>The language being practised (articles and feedback text).</summary>
+        private readonly LanguagePack language;
+
         /// <summary>Construct an instance.</summary>
         /// <param name="logger">Where to log.</param>
-        public FrenchGrader(IDicteeLogger? logger = null)
+        /// <param name="language">The language being practised; null for French.</param>
+        public LanguageGrader(IDicteeLogger? logger = null, LanguagePack? language = null)
         {
             this.logger = logger ?? NullDicteeLogger.Instance;
+            this.language = language ?? LanguagePack.Default;
         }
 
         /// <inheritdoc />
@@ -133,13 +142,13 @@ namespace DicteeValley.Core.Grading
             GradeResult result;
             try
             {
-                result = GradeCore(question, answer);
+                result = this.GradeCore(question, answer);
             }
             catch (Exception ex)
             {
                 // Never let a grading bug crash the menu; treat as wrong and say why in the log.
                 this.logger.Error($"Grading failed for {question?.Id}: {ex}");
-                result = new GradeResult(Verdict.Wrong, "Pas tout à fait.", "grader error: " + ex.Message);
+                result = new GradeResult(Verdict.Wrong, this.language.T("grade.wrong"), "grader error: " + ex.Message);
             }
             this.logger.Debug($"Graded {question?.Id}: answer=\"{answer}\" expected=\"{question?.Answer}\" → {result.Verdict} ({result.Reason})");
             return result;
@@ -149,49 +158,47 @@ namespace DicteeValley.Core.Grading
         /// <param name="question">The question asked.</param>
         /// <param name="answer">What the child typed.</param>
         /// <returns>The verdict with feedback.</returns>
-        private static GradeResult GradeCore(Question question, string? answer)
+        private GradeResult GradeCore(Question question, string? answer)
         {
             // Normalise: trim, collapse spaces, NFC, ’ = ', case-insensitive. Accents are kept on purpose.
             string given = FrenchText.Key(answer);
             if (given.Length == 0)
-                return new GradeResult(Verdict.Empty, "Écris ta réponse, puis appuie sur Entrée.", "nothing typed");
+                return new GradeResult(Verdict.Empty, this.language.T("grade.empty"), "nothing typed");
 
             string expected = FrenchText.Key(question.Answer);
             string[] accepted = new[] { expected }.Concat(question.Alternates.Select(a => FrenchText.Key(a))).Distinct().ToArray();
 
             if (accepted.Contains(given))
-                return new GradeResult(Verdict.Correct, "Bravo !", given == expected ? "exact match after normalisation" : "matches an accepted alternate");
+                return new GradeResult(Verdict.Correct, this.language.T("grade.correct"), given == expected ? "exact match after normalisation" : "matches an accepted alternate");
 
             if (question.ElisionTraps.Any(trap => FrenchText.Key(trap) == given))
-                return new GradeResult(Verdict.ElisionWrong, "Presque ! Devant une voyelle, « je » devient « j' ».", "right form but no elision");
+                return new GradeResult(Verdict.ElisionWrong, this.language.T("grade.elision"), "right form but no elision");
 
             // Right apart from accents (against any accepted answer).
             string givenBare = FrenchText.StripAccents(given);
             if (accepted.Any(a => FrenchText.StripAccents(a) == givenBare))
-                return new GradeResult(Verdict.AccentsOnly, "Presque ! Vérifie les accents.", "matches once accents are ignored");
+                return new GradeResult(Verdict.AccentsOnly, this.language.T("grade.accents"), "matches once accents are ignored");
 
             if (question.AnalyseLeadWord)
             {
-                LeadWord.Split(expected, out string expectedLead, out string expectedRest);
+                LeadWord.Split(expected, out string expectedLead, out string expectedRest, this.language);
                 if (expectedLead.Length > 0)
                 {
-                    LeadWord.Split(given, out string givenLead, out string givenRest);
-                    bool reflexive = LeadWord.IsReflexive(expectedLead);
-                    string leadName = reflexive ? "le pronom « se »" : "le déterminant";
-                    string restName = reflexive ? "Le verbe" : "Le mot";
+                    LeadWord.Split(given, out string givenLead, out string givenRest, this.language);
+                    string kind = LeadWord.IsReflexive(expectedLead, this.language) ? "refl" : "det"; // which wording to use
 
                     if (givenRest == expectedRest && givenLead.Length == 0)
-                        return new GradeResult(Verdict.LeadWordMissing, $"{restName} est bien écrit, mais il manque {leadName}.", "word right, lead word missing");
+                        return new GradeResult(Verdict.LeadWordMissing, this.language.T("grade.leadMissing." + kind), "word right, lead word missing");
                     if (givenRest == expectedRest)
-                        return new GradeResult(Verdict.LeadWordWrong, $"{restName} est bien écrit, mais vérifie {leadName}.", $"word right, lead word \"{givenLead.Trim()}\" instead of \"{expectedLead.Trim()}\"");
+                        return new GradeResult(Verdict.LeadWordWrong, this.language.T("grade.leadWrong." + kind), $"word right, lead word \"{givenLead.Trim()}\" instead of \"{expectedLead.Trim()}\"");
                     if (givenLead == expectedLead && FrenchText.StripAccents(givenRest) == FrenchText.StripAccents(expectedRest))
-                        return new GradeResult(Verdict.AccentsOnly, "Presque ! Vérifie les accents.", "lead word right, word right apart from accents");
+                        return new GradeResult(Verdict.AccentsOnly, this.language.T("grade.accents"), "lead word right, word right apart from accents");
                     if (givenLead == expectedLead)
-                        return new GradeResult(Verdict.WordWrong, reflexive ? "Le pronom est bon, mais vérifie l'orthographe du verbe." : "Le déterminant est bon, mais vérifie l'orthographe du mot.", "lead word right, word misspelled");
+                        return new GradeResult(Verdict.WordWrong, this.language.T("grade.wordWrong." + kind), "lead word right, word misspelled");
                 }
             }
 
-            return new GradeResult(Verdict.Wrong, "Pas tout à fait.", "no accepted answer matches");
+            return new GradeResult(Verdict.Wrong, this.language.T("grade.wrong"), "no accepted answer matches");
         }
     }
 }

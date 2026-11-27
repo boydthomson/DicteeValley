@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using DicteeValley.Core.Conjugation;
 using DicteeValley.Core.Grading;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Logging;
 using DicteeValley.Core.Questions;
 using DicteeValley.Core.Scheduling;
@@ -29,22 +30,23 @@ namespace DicteeValley
                 this.config = this.LoadConfig();
                 var logger = new SmapiLogger(this.Monitor);
 
-                ConjugationTable conjugations = this.LoadConjugations(logger);
-                string wordsDir = this.EnsureWordsFolder();
+                LanguagePack language = this.LoadLanguage(logger);
+                ConjugationTable conjugations = this.LoadConjugations(logger, language);
+                string wordsDir = this.EnsureWordsFolder(language);
 
                 // Each part sits behind an interface; swapping one means changing only these lines.
-                IWordListSource source = new TextFileWordListSource(wordsDir, () => this.config.DefaultTense, conjugations, logger);
+                IWordListSource source = new TextFileWordListSource(wordsDir, () => this.config.DefaultTense, conjugations, logger, language);
                 var generators = new List<IQuestionGenerator>
                 {
-                    new ConjugationQuestionGenerator(conjugations, logger),
-                    new PluralQuestionGenerator(logger),
-                    new LookCoverWriteQuestionGenerator(logger)
+                    new ConjugationQuestionGenerator(conjugations, logger, language),
+                    new PluralQuestionGenerator(logger, language),
+                    new LookCoverWriteQuestionGenerator(logger, language)
                 };
-                IGrader grader = new FrenchGrader(logger);
+                IGrader grader = new LanguageGrader(logger, language);
                 IScheduler MakeScheduler() => new LeitnerScheduler(new Random(), this.config.ReviewShare, logger);
                 var store = new SmapiProgressStore(helper, logger);
 
-                this.controller = new PracticeController(this.Monitor, () => this.config, source, generators, grader, MakeScheduler, store, logger);
+                this.controller = new PracticeController(this.Monitor, () => this.config, source, generators, grader, MakeScheduler, store, logger, language);
 
                 helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
                 helper.Events.GameLoop.DayStarted += this.OnDayStarted;
@@ -64,7 +66,7 @@ namespace DicteeValley
 
                 helper.ConsoleCommands.Add("dictee_bypass", "Parent escape hatch: close the practice menu now (same as the ParentBypassKey). It is logged as bypassed.", this.CommandBypass);
 
-                this.Monitor.Log($"Dictée Valley loaded. Enabled={this.config.Enabled}, gate={this.config.GateMode}, {this.config.QuestionsPerSession} questions, tiers=[{string.Join(",", this.config.Tiers)}], bypass key={this.config.ParentBypassKey}. Words folder: {wordsDir}", LogLevel.Info);
+                this.Monitor.Log($"Dictée Valley loaded. Language={language.Code} ({language.Name}), Enabled={this.config.Enabled}, gate={this.config.GateMode}, {this.config.QuestionsPerSession} questions, tiers=[{string.Join(",", this.config.Tiers)}], bypass key={this.config.ParentBypassKey}. Words folder: {wordsDir}", LogLevel.Info);
             }
             catch (Exception ex)
             {
@@ -97,30 +99,68 @@ namespace DicteeValley
             return loaded;
         }
 
-        /// <summary>Read <c>assets/conjugations.json</c>.</summary>
+        /// <summary>Work out which language is being practised: French is built in, others come from <c>languages/&lt;code&gt;.json</c>.</summary>
         /// <param name="logger">Where to log.</param>
-        /// <returns>The table (empty if the file is missing or malformed; conjugation questions are then skipped).</returns>
-        private ConjugationTable LoadConjugations(IDicteeLogger logger)
+        /// <returns>The language pack; French if the configured one cannot be loaded.</returns>
+        private LanguagePack LoadLanguage(IDicteeLogger logger)
         {
-            string path = Path.Combine(this.Helper.DirectoryPath, "assets", "conjugations.json");
+            string code = this.config.Language.Trim();
+            string path = Path.Combine(this.Helper.DirectoryPath, "languages", code + ".json");
             try
             {
-                ConjugationTable table = ConjugationTable.Parse(File.ReadAllText(path), logger);
+                if (!File.Exists(path))
+                {
+                    if (!code.Equals("fr", StringComparison.OrdinalIgnoreCase))
+                        this.Monitor.Log($"config.json asks for language \"{code}\" but {path} does not exist; using French.", LogLevel.Error);
+                    return LanguagePack.Default;
+                }
+
+                LanguagePack? pack = LanguagePack.Load(File.ReadAllText(path), logger);
+                if (pack == null)
+                {
+                    this.Monitor.Log($"The language file {path} could not be used; using French.", LogLevel.Error);
+                    return LanguagePack.Default;
+                }
+                if (string.IsNullOrWhiteSpace(pack.Code))
+                    pack.Code = code;
+                this.Monitor.Log($"Language file loaded: {path} ({pack.Name}, {pack.Tenses.Count} tense(s), {pack.Strings.Count} text(s)).", LogLevel.Debug);
+                return pack;
+            }
+            catch (Exception ex)
+            {
+                this.Monitor.Log($"Could not read the language file {path} ({ex.Message}); using French.", LogLevel.Error);
+                return LanguagePack.Default;
+            }
+        }
+
+        /// <summary>Read the language's conjugation file from <c>assets</c>.</summary>
+        /// <param name="logger">Where to log.</param>
+        /// <param name="language">The language being practised.</param>
+        /// <returns>The table (empty if the file is missing or malformed; conjugation questions are then skipped).</returns>
+        private ConjugationTable LoadConjugations(IDicteeLogger logger, LanguagePack language)
+        {
+            string path = Path.Combine(this.Helper.DirectoryPath, "assets", language.ConjugationsFile);
+            try
+            {
+                ConjugationTable table = ConjugationTable.Parse(File.ReadAllText(path), logger, language);
                 this.Monitor.Log($"Loaded {table.Count} verb/tense conjugation(s) from {path}.", LogLevel.Debug);
                 return table;
             }
             catch (Exception ex)
             {
                 this.Monitor.Log($"Could not read {path} ({ex.Message}); conjugation questions are disabled.", LogLevel.Error);
-                return ConjugationTable.Parse("{}", logger);
+                return ConjugationTable.Parse("{}", logger, language);
             }
         }
 
-        /// <summary>Make sure the <c>words</c> folder exists.</summary>
+        /// <summary>Make sure the words folder exists: <c>words</c> for French, <c>words/&lt;code&gt;</c> for any other language.</summary>
+        /// <param name="language">The language being practised.</param>
         /// <returns>The folder path.</returns>
-        private string EnsureWordsFolder()
+        private string EnsureWordsFolder(LanguagePack language)
         {
             string path = Path.Combine(this.Helper.DirectoryPath, "words");
+            if (!language.Code.Equals("fr", StringComparison.OrdinalIgnoreCase))
+                path = Path.Combine(path, language.Code);
             try
             {
                 if (!Directory.Exists(path))

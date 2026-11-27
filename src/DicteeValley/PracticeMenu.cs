@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DicteeValley.Core.Grading;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Questions;
 using DicteeValley.Core.Scheduling;
 using Microsoft.Xna.Framework;
@@ -68,6 +69,9 @@ namespace DicteeValley
 
         /// <summary>How long a look-cover-write word is shown, in milliseconds.</summary>
         private readonly double showMs;
+
+        /// <summary>The language being practised (on-screen text, fonts, accent buttons).</summary>
+        private readonly LanguagePack language;
 
         /// <summary>The title shown in the header ("Dictée" or the mission name).</summary>
         private readonly string title;
@@ -150,10 +154,12 @@ namespace DicteeValley
         /// <param name="monitor">The SMAPI monitor.</param>
         /// <param name="onSessionFinished">Called once when the session finishes; returns the summary lines.</param>
         /// <param name="onFatalError">Called if the menu keeps failing and must be abandoned.</param>
-        /// <param name="title">The title shown in the header.</param>
-        public PracticeMenu(PracticeSession session, bool gated, double showSeconds, string accentButtons, int streak, IMonitor monitor, Func<List<string>> onSessionFinished, Action<Exception> onFatalError, string title = "Dictée")
+        /// <param name="title">The title shown in the header; null for the language's default title.</param>
+        /// <param name="language">The language being practised; null for French.</param>
+        public PracticeMenu(PracticeSession session, bool gated, double showSeconds, string accentButtons, int streak, IMonitor monitor, Func<List<string>> onSessionFinished, Action<Exception> onFatalError, string? title = null, LanguagePack? language = null)
         {
-            this.title = title;
+            this.language = language ?? LanguagePack.Default;
+            this.title = title ?? this.language.T("menu.title");
             this.session = session;
             this.gated = gated;
             this.showMs = showSeconds * 1000;
@@ -162,11 +168,11 @@ namespace DicteeValley
             this.onSessionFinished = onSessionFinished;
             this.onFatalError = onFatalError;
 
-            this.smallFont = this.LoadFrenchFont("Fonts/SmallFont.fr-FR", Game1.smallFont);
-            this.bigFont = this.LoadFrenchFont("Fonts/SpriteFont1.fr-FR", Game1.dialogueFont);
+            this.smallFont = this.LoadFrenchFont(this.language.SmallFontAsset, Game1.smallFont);
+            this.bigFont = this.LoadFrenchFont(this.language.BigFontAsset, Game1.dialogueFont);
 
             // Only offer accent buttons the font can actually draw.
-            this.accentChars = (accentButtons ?? "")
+            this.accentChars = (string.IsNullOrWhiteSpace(accentButtons) ? this.language.AccentButtons : accentButtons)
                 .Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(text => text.All(c => this.smallFont.Characters.Contains(c)))
                 .Distinct()
@@ -420,13 +426,13 @@ namespace DicteeValley
                 if (result.IsCorrect)
                 {
                     this.PlaySound("smallSelect");
-                    this.SetFeedback("Bien recopié ! On y reviendra un peu plus tard.", GoodColor);
+                    this.SetFeedback(this.language.T("menu.retypeOk"), GoodColor);
                     this.BeginQuestion();
                 }
                 else
                 {
                     this.PlaySound("cancel");
-                    this.SetFeedback("Recopie exactement la bonne réponse.", BadColor);
+                    this.SetFeedback(this.language.T("menu.retypeBad"), BadColor);
                 }
                 return;
             }
@@ -456,7 +462,7 @@ namespace DicteeValley
             catch (Exception ex)
             {
                 this.monitor.Log($"Finishing the session failed: {ex}", LogLevel.Error);
-                this.summaryLines = new List<string> { "Séance terminée." };
+                this.summaryLines = new List<string> { this.language.T("menu.done") };
             }
             this.PlaySound("achievement");
         }
@@ -574,10 +580,10 @@ namespace DicteeValley
             int top = this.yPositionOnScreen + 40;
 
             // Header: progress on the left, streak on the right, progress bar underneath.
-            b.DrawString(this.smallFont, $"{this.title} — {this.session.CorrectCount} / {this.session.Target}", new Vector2(left, top), Game1.textColor);
+            b.DrawString(this.smallFont, this.OnlyDrawable(this.smallFont, $"{this.title} — {this.session.CorrectCount} / {this.session.Target}"), new Vector2(left, top), Game1.textColor);
             if (this.streak > 0)
             {
-                string streakText = $"Série : {this.streak} jour{(this.streak > 1 ? "s" : "")}";
+                string streakText = this.OnlyDrawable(this.smallFont, this.language.T("menu.streak", this.streak));
                 b.DrawString(this.smallFont, streakText, new Vector2(right - this.smallFont.MeasureString(streakText).X, top), Game1.textColor);
             }
             var bar = new Rectangle(left, top + 44, right - left, 10);
@@ -593,9 +599,9 @@ namespace DicteeValley
             if (retyping)
             {
                 // After a miss: show the correct spelling to copy.
-                this.DrawCentered(b, this.smallFont, "La bonne réponse :", y, Game1.textColor);
+                this.DrawCentered(b, this.smallFont, this.language.T("menu.correctAnswer"), y, Game1.textColor);
                 this.DrawCentered(b, this.bigFont, question.Answer, y + 44, GoodColor);
-                this.DrawCentered(b, this.smallFont, "Recopie-la pour continuer.", y + 116, Game1.textColor * 0.8f);
+                this.DrawCentered(b, this.smallFont, this.language.T("menu.copyIt"), y + 116, Game1.textColor * 0.8f);
             }
             else if (this.view == View.Showing)
             {
@@ -606,14 +612,14 @@ namespace DicteeValley
                 int barWidth = (int)(400 * Math.Max(0, this.timerMs) / Math.Max(1, this.showMs));
                 b.Draw(Game1.staminaRect, new Rectangle(this.xPositionOnScreen + (this.width - 400) / 2, y + 150, 400, 8), Game1.textColor * 0.25f);
                 b.Draw(Game1.staminaRect, new Rectangle(this.xPositionOnScreen + (this.width - 400) / 2, y + 150, barWidth, 8), AlmostColor);
-                this.DrawButton(b, this.wideButton, "J'ai mémorisé (Entrée)");
+                this.DrawButton(b, this.wideButton, this.language.T("menu.memorized"));
                 return; // no answer box while the word is visible
             }
             else if (question.HidePromptBeforeAnswer)
             {
-                this.DrawCentered(b, this.smallFont, "Le mot est caché.", y, Game1.textColor * 0.8f);
+                this.DrawCentered(b, this.smallFont, this.language.T("menu.hidden"), y, Game1.textColor * 0.8f);
                 this.DrawCentered(b, this.bigFont, "? ? ?", y + 60, Game1.textColor * 0.5f);
-                this.DrawCentered(b, this.smallFont, "Écris-le de mémoire.", y + 130, Game1.textColor * 0.8f);
+                this.DrawCentered(b, this.smallFont, this.language.T("menu.fromMemory"), y + 130, Game1.textColor * 0.8f);
             }
             else
             {
@@ -623,13 +629,13 @@ namespace DicteeValley
 
             // Answer box, "Valider" and the accent buttons.
             this.box.Draw(b, drawShadow: false);
-            this.DrawButton(b, this.okButton, "Valider");
+            this.DrawButton(b, this.okButton, this.language.T("menu.validate"));
             foreach (ClickableComponent button in this.accentButtons)
                 this.DrawButton(b, button, button.name);
 
             if (this.feedback.Length > 0)
                 this.DrawCentered(b, this.smallFont, this.feedback, this.box.Y + 150, this.feedbackColor);
-            this.DrawCentered(b, this.smallFont, "Entrée : valider", this.yPositionOnScreen + this.height - 76, Game1.textColor * 0.5f);
+            this.DrawCentered(b, this.smallFont, this.language.T("menu.enterHint"), this.yPositionOnScreen + this.height - 76, Game1.textColor * 0.5f);
         }
 
         /// <summary>Draw the end-of-session summary.</summary>
@@ -637,7 +643,7 @@ namespace DicteeValley
         private void DrawSummary(SpriteBatch b)
         {
             int y = this.yPositionOnScreen + 56;
-            this.DrawCentered(b, this.bigFont, this.session.IsPerfect ? "Sans faute ! Bravo !" : "Bravo !", y, GoodColor);
+            this.DrawCentered(b, this.bigFont, this.language.T(this.session.IsPerfect ? "menu.perfect" : "menu.bravo"), y, GoodColor);
             y += 84;
             var wrappedLines = new List<string>();
             foreach (string line in this.summaryLines)
@@ -653,7 +659,7 @@ namespace DicteeValley
                 this.DrawCentered(b, this.smallFont, wrapped, y, Game1.textColor);
                 y += step;
             }
-            this.DrawButton(b, this.wideButton, "Continuer (Entrée)");
+            this.DrawButton(b, this.wideButton, this.language.T("menu.continue"));
         }
 
         /// <summary>Draw a framed button with centred text, highlighted when hovered.</summary>
@@ -664,6 +670,7 @@ namespace DicteeValley
         {
             Color tint = this.hovered == button.name ? Color.Wheat : Color.White;
             IClickableMenu.drawTextureBox(b, Game1.mouseCursors, ButtonFrame, button.bounds.X, button.bounds.Y, button.bounds.Width, button.bounds.Height, tint, 4f, false);
+            label = this.OnlyDrawable(this.smallFont, label);
             Vector2 size = this.smallFont.MeasureString(label);
             b.DrawString(this.smallFont, label, new Vector2(button.bounds.Center.X - size.X / 2, button.bounds.Center.Y - size.Y / 2 + 2), Game1.textColor);
         }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DicteeValley.Core.Conjugation;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Logging;
 using DicteeValley.Core.Model;
 using DicteeValley.Core.Parsing;
@@ -21,7 +22,10 @@ namespace DicteeValley.Core.Sources
         private readonly string directory;
 
         /// <summary>Gets the tense for a <c>verbes:</c> section without one (read each load so config changes apply).</summary>
-        private readonly Func<string> defaultTense;
+        private readonly Func<string?> defaultTense;
+
+        /// <summary>The language of the word files.</summary>
+        private readonly LanguagePack language;
 
         /// <summary>The conjugation data, used to report verbs which cannot be quizzed; may be null.</summary>
         private readonly ConjugationTable? conjugations;
@@ -37,10 +41,12 @@ namespace DicteeValley.Core.Sources
         /// <param name="defaultTense">Gets the default tense for verbs.</param>
         /// <param name="conjugations">The conjugation data for validation, or null to skip validation.</param>
         /// <param name="logger">Where to log.</param>
-        public TextFileWordListSource(string directory, Func<string>? defaultTense, ConjugationTable? conjugations, IDicteeLogger? logger)
+        /// <param name="language">The language of the word files; null for French.</param>
+        public TextFileWordListSource(string directory, Func<string?>? defaultTense, ConjugationTable? conjugations, IDicteeLogger? logger, LanguagePack? language = null)
         {
             this.directory = directory;
-            this.defaultTense = defaultTense ?? (() => Tenses.Present);
+            this.language = language ?? LanguagePack.Default;
+            this.defaultTense = defaultTense ?? (() => null);
             this.conjugations = conjugations;
             this.logger = logger ?? NullDicteeLogger.Instance;
         }
@@ -168,7 +174,7 @@ namespace DicteeValley.Core.Sources
                 string text = TextDecoder.Decode(bytes, out string encoding);
                 this.logger.Trace($"Read \"{candidate.Name}\": {bytes.Length} bytes, decoded as {encoding}.");
 
-                var options = new ParseOptions { DefaultTense = this.defaultTense(), DefaultYear = candidate.WeekOf.Year };
+                var options = new ParseOptions { DefaultTense = this.defaultTense(), DefaultYear = candidate.WeekOf.Year, Language = this.language };
                 WeekList week = WordListParser.Parse(text, options);
                 week.WeekOf = candidate.WeekOf;
                 week.SourceName = candidate.Name;
@@ -202,7 +208,7 @@ namespace DicteeValley.Core.Sources
             if (week.Verbs.Count == 0)
                 result.Summary.Add("Verbs: none");
             foreach (VerbSet set in week.Verbs)
-                result.Summary.Add($"Verbs ({Tenses.Display(set.Tense)}): {set.Infinitives.Count} — {string.Join(", ", set.Infinitives)}");
+                result.Summary.Add($"Verbs ({this.language.TenseDisplay(set.Tense)}): {set.Infinitives.Count} — {string.Join(", ", set.Infinitives)}");
             if (this.conjugations != null)
             {
                 List<string> missing = this.conjugations.FindMissing(week);

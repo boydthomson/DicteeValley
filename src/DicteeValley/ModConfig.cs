@@ -15,6 +15,10 @@ namespace DicteeValley
         /// <remarks>The game cannot pause in multiplayer, so the in-game clock keeps running during the quiz.</remarks>
         public bool EnableInMultiplayer { get; set; } = true;
 
+        /// <summary>The language being practised: "fr" (built in) or the name of a file in the <c>languages</c> folder, e.g. "es".</summary>
+        /// <remarks>Word files for a language other than French go in <c>words/&lt;code&gt;/</c> (e.g. <c>words/es/</c>).</remarks>
+        public string Language { get; set; } = "fr";
+
         /// <summary>The number of correct answers needed to finish a session.</summary>
         public int QuestionsPerSession { get; set; } = 10;
 
@@ -30,8 +34,8 @@ namespace DicteeValley
         /// <summary>Ask look-cover-write questions (word shown, then hidden).</summary>
         public bool EnableLookCoverWrite { get; set; } = true;
 
-        /// <summary>The tense for a "verbes:" section which does not name one.</summary>
-        public string DefaultTense { get; set; } = "présent";
+        /// <summary>The tense for a verb section which does not name one. Empty = the language's first tense (the present).</summary>
+        public string DefaultTense { get; set; } = "";
 
         /// <summary>When the practice is required: RealDay (once per real day), InGameDay (every in-game morning) or Off.</summary>
         public GateMode GateMode { get; set; } = GateMode.InGameDay;
@@ -72,8 +76,8 @@ namespace DicteeValley
         /// <summary>The parent's escape hatch: closes the practice menu and logs that it was bypassed.</summary>
         public KeybindList ParentBypassKey { get; set; } = KeybindList.Parse("LeftControl + LeftShift + F9");
 
-        /// <summary>The on-screen accent buttons, separated by spaces.</summary>
-        public string AccentButtons { get; set; } = "é è ê ë à â ç î ï ô ù û œ '";
+        /// <summary>The on-screen accent buttons, separated by spaces. Empty = the buttons defined by the language.</summary>
+        public string AccentButtons { get; set; } = "";
 
         /// <summary>Clamp out-of-range values so a hand-edited config cannot break the mod.</summary>
         /// <returns>Descriptions of any values which had to be corrected.</returns>
@@ -131,8 +135,15 @@ namespace DicteeValley
             }
             this.MissionItems ??= new List<string>();
             this.MissionPerfectItems ??= new List<string>();
-            this.DefaultTense ??= "présent";
+            this.DefaultTense ??= "";
             this.AccentButtons ??= "";
+            if (string.IsNullOrWhiteSpace(this.Language))
+                this.Language = "fr";
+            // Settings written by versions before 0.3.0 held the French defaults; treat those as "use the language's own".
+            if (this.AccentButtons == "é è ê ë à â ç î ï ô ù û œ '")
+                this.AccentButtons = "";
+            if (this.DefaultTense == "présent")
+                this.DefaultTense = "";
             return fixes;
         }
     }

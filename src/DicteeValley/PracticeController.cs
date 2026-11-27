@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DicteeValley.Core.Grading;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Logging;
 using DicteeValley.Core.Model;
 using DicteeValley.Core.Progress;
@@ -34,15 +35,6 @@ namespace DicteeValley
         /// <summary>The location name of Pierre's shop.</summary>
         private const string PierreShop = "SeedShop";
 
-        /// <summary>The ways Pierre asks for help (the game's dialogue font has no œ, so these avoid it).</summary>
-        private static readonly string[] MissionPitches =
-        {
-            "Pierre : « J'ai perdu toutes mes étiquettes ! Peux-tu m'aider à les réécrire sans fautes ? »",
-            "Pierre : « Un client exigeant veut une commande écrite parfaitement. Tu veux bien t'en occuper ? »",
-            "Pierre : « Mon catalogue est plein d'erreurs... J'ai besoin de quelqu'un qui écrit bien ! »",
-            "Pierre : « Mission spéciale du magasin ! Quelques mots à écrire, et une belle récompense. »"
-        };
-
         /// <summary>The SMAPI monitor.</summary>
         private readonly IMonitor monitor;
 
@@ -66,6 +58,9 @@ namespace DicteeValley
 
         /// <summary>The core logger.</summary>
         private readonly IDicteeLogger logger;
+
+        /// <summary>The language being practised (all on-screen text comes from it).</summary>
+        private readonly LanguagePack language;
 
         /// <summary>Random source for mission flavour and rewards.</summary>
         private readonly Random random = new Random();
@@ -112,8 +107,10 @@ namespace DicteeValley
         /// <param name="schedulerFactory">Creates the scheduler for a session.</param>
         /// <param name="store">Where progress is kept.</param>
         /// <param name="logger">The core logger.</param>
-        public PracticeController(IMonitor monitor, Func<ModConfig> config, IWordListSource source, IReadOnlyList<IQuestionGenerator> generators, IGrader grader, Func<IScheduler> schedulerFactory, IProgressStore store, IDicteeLogger logger)
+        /// <param name="language">The language being practised.</param>
+        public PracticeController(IMonitor monitor, Func<ModConfig> config, IWordListSource source, IReadOnlyList<IQuestionGenerator> generators, IGrader grader, Func<IScheduler> schedulerFactory, IProgressStore store, IDicteeLogger logger, LanguagePack language)
         {
+            this.language = language;
             this.monitor = monitor;
             this.config = config;
             this.source = source;
@@ -168,7 +165,7 @@ namespace DicteeValley
             this.gatePending = required;
 
             if (!required && this.MissionsLeft() > 0)
-                this.TryHud("Pierre a une mission pour toi !");
+                this.TryHud(this.language.T("hud.mission"));
         }
 
         /// <summary>The player entered a location: Pierre offers a mission in his shop.</summary>
@@ -249,7 +246,7 @@ namespace DicteeValley
             this.store.SaveState(this.State);
             this.RecordSession("bypassed");
             this.ReleaseGate();
-            this.TryHud("Dictée : séance passée (parent).");
+            this.TryHud(this.language.T("hud.bypass"));
         }
 
         /// <summary>The player returned to the title screen: drop any session in progress.</summary>
@@ -345,9 +342,9 @@ namespace DicteeValley
         private void OfferMission()
         {
             ModConfig cfg = this.config();
-            string pitch = MissionPitches[this.random.Next(MissionPitches.Length)];
-            string text = $"{pitch}^^Mission : {cfg.MissionQuestions} bonnes réponses. Récompense : {cfg.MissionGold} pièces d'or et un cadeau !";
-            var answers = new[] { new Response("oui", "Oui, j'accepte !"), new Response("non", "Plus tard") };
+            string pitch = this.language.MissionPitches[this.random.Next(this.language.MissionPitches.Count)];
+            string text = $"{pitch}^^{this.language.T("mission.offer", cfg.MissionQuestions, cfg.MissionGold)}";
+            var answers = new[] { new Response("oui", this.language.T("mission.yes")), new Response("non", this.language.T("mission.no")) };
             this.monitor.Log("Pierre offers a mission.", LogLevel.Debug);
             Game1.currentLocation.createQuestionDialogue(text, answers, (_, answer) =>
             {
@@ -422,8 +419,8 @@ namespace DicteeValley
             this.sessionStarted = DateTime.Now;
             this.sessionWeekFile = load.Current.SourceName;
             bool gated = kind == SessionKind.Gate;
-            string title = kind == SessionKind.Mission ? "Mission de Pierre" : "Dictée";
-            this.menu = new PracticeMenu(this.session, gated, cfg.ShowSeconds, cfg.AccentButtons, this.State.Streak, this.monitor, this.OnSessionFinished, this.OnMenuFatalError, title);
+            string title = this.language.T(kind == SessionKind.Mission ? "menu.missionTitle" : "menu.title");
+            this.menu = new PracticeMenu(this.session, gated, cfg.ShowSeconds, cfg.AccentButtons, this.State.Streak, this.monitor, this.OnSessionFinished, this.OnMenuFatalError, title, this.language);
             this.gateActive = gated;
             Game1.activeClickableMenu = this.menu;
             this.monitor.Log($"Practice session started ({(kind == SessionKind.Gate ? "daily gate" : kind == SessionKind.Mission ? "Pierre mission" : "console")}): {target} correct answers needed, words from {this.sessionWeekFile}.", LogLevel.Info);
@@ -439,7 +436,7 @@ namespace DicteeValley
             if (done == null)
                 return lines;
 
-            lines.Add($"{done.CorrectCount} bonne{(done.CorrectCount > 1 ? "s" : "")} réponse{(done.CorrectCount > 1 ? "s" : "")}, {done.MissCount} erreur{(done.MissCount > 1 ? "s" : "")}.");
+            lines.Add(this.language.T("sum.score", done.CorrectCount, done.MissCount));
             if (this.sessionKind == SessionKind.Mission)
                 this.FinishMission(done, lines);
             else
@@ -447,7 +444,7 @@ namespace DicteeValley
 
             List<string> missed = done.Attempts.Where(a => !a.IsRetype && a.Verdict != Verdict.Correct.ToString()).Select(a => a.Expected).Distinct().Take(6).ToList();
             if (missed.Count > 0)
-                lines.Add("À revoir : " + string.Join(", ", missed) + ".");
+                lines.Add(this.language.T("sum.review", string.Join(", ", missed)));
 
             this.store.SaveState(this.State);
             this.RecordSession("completed");
@@ -471,19 +468,19 @@ namespace DicteeValley
                 if (gold > 0 && this.TryGiveGold(gold))
                 {
                     lines.Add(done.IsPerfect && cfg.PerfectBonusGold > 0
-                        ? $"Récompense : {cfg.RewardGold} pièces d'or + {cfg.PerfectBonusGold} de bonus sans faute !"
-                        : $"Récompense : {gold} pièces d'or.");
+                        ? this.language.T("sum.rewardPerfect", cfg.RewardGold, cfg.PerfectBonusGold)
+                        : this.language.T("sum.reward", gold));
                 }
                 this.State.LastRewardKey = rewardKey;
             }
             else
             {
-                lines.Add("Récompense déjà reçue aujourd'hui.");
+                lines.Add(this.language.T("sum.rewardAlready"));
             }
 
-            lines.Add($"Série : {this.State.Streak} jour{(this.State.Streak > 1 ? "s" : "")} de suite.");
+            lines.Add(this.language.T("sum.streak", this.State.Streak));
             if (this.MissionsLeft() > 0)
-                lines.Add("Passe voir Pierre : il a une mission pour toi !");
+                lines.Add(this.language.T("sum.pierreWaiting"));
             this.monitor.Log($"Practice completed: {done.CorrectCount} correct, {done.MissCount} miss(es), streak {this.State.Streak}. Gate open for {this.RewardKey}.", LogLevel.Info);
         }
 
@@ -494,19 +491,19 @@ namespace DicteeValley
         {
             ModConfig cfg = this.config();
             MissionRules.MarkCompleted(this.State, InGameDayKey);
-            lines.Add("Mission accomplie ! Pierre est ravi.");
+            lines.Add(this.language.T("mission.done"));
 
             if (cfg.MissionGold > 0 && this.TryGiveGold(cfg.MissionGold))
-                lines.Add($"Récompense : {cfg.MissionGold} pièces d'or.");
+                lines.Add(this.language.T("sum.reward", cfg.MissionGold));
 
             string? gift = this.TryGiveItem(cfg.MissionItems);
             if (gift != null)
-                lines.Add($"Cadeau : {gift}.");
+                lines.Add(this.language.T("mission.gift", gift));
             if (done.IsPerfect)
             {
                 string? bonus = this.TryGiveItem(cfg.MissionPerfectItems);
                 if (bonus != null)
-                    lines.Add($"Bonus sans faute : {bonus} !");
+                    lines.Add(this.language.T("mission.bonus", bonus));
             }
 
             try
@@ -516,7 +513,7 @@ namespace DicteeValley
                 if (pierre != null && cfg.MissionFriendship > 0 && Game1.player.friendshipData.ContainsKey("Pierre"))
                 {
                     Game1.player.changeFriendship(cfg.MissionFriendship, pierre);
-                    lines.Add("Pierre t'apprécie encore plus.");
+                    lines.Add(this.language.T("mission.friend"));
                 }
             }
             catch (Exception ex)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DicteeValley.Core.Grading;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Logging;
 using DicteeValley.Core.Model;
 using DicteeValley.Core.Text;
@@ -13,11 +14,16 @@ namespace DicteeValley.Core.Questions
         /// <summary>Where to log.</summary>
         private readonly IDicteeLogger logger;
 
+        /// <summary>The language being practised.</summary>
+        private readonly LanguagePack language;
+
         /// <summary>Construct an instance.</summary>
         /// <param name="logger">Where to log.</param>
-        public PluralQuestionGenerator(IDicteeLogger? logger = null)
+        /// <param name="language">The language being practised; null for French.</param>
+        public PluralQuestionGenerator(IDicteeLogger? logger = null, LanguagePack? language = null)
         {
             this.logger = logger ?? NullDicteeLogger.Instance;
+            this.language = language ?? LanguagePack.Default;
         }
 
         /// <inheritdoc />
@@ -35,7 +41,7 @@ namespace DicteeValley.Core.Questions
                         continue;
 
                     // "des genoux" → the article is given in the prompt, so "genoux" alone is a complete answer.
-                    LeadWord.Split(FrenchText.Key(word.Plural), out string lead, out string rest);
+                    LeadWord.Split(FrenchText.Key(word.Plural), out string lead, out string rest, this.language);
                     bool hasArticle = lead.Length > 0 && rest.Length > 0;
                     string shownArticle = lead.Trim();
 
@@ -43,8 +49,8 @@ namespace DicteeValley.Core.Questions
                     {
                         Id = "plur:" + FrenchText.Key(word.Text),
                         Type = QuestionType.Plural,
-                        Instruction = "Écris le pluriel.",
-                        Prompt = hasArticle ? $"{word.Text} → {shownArticle} …" : $"{word.Text} → au pluriel : …",
+                        Instruction = this.language.T("q.plural"),
+                        Prompt = hasArticle ? $"{word.Text} → {shownArticle} …" : this.language.T("q.pluralPrompt", word.Text),
                         Answer = word.Plural,
                         Alternates = hasArticle ? new[] { rest } : Array.Empty<string>(),
                         AnalyseLeadWord = hasArticle
@@ -66,11 +72,16 @@ namespace DicteeValley.Core.Questions
         /// <summary>Where to log.</summary>
         private readonly IDicteeLogger logger;
 
+        /// <summary>The language being practised.</summary>
+        private readonly LanguagePack language;
+
         /// <summary>Construct an instance.</summary>
         /// <param name="logger">Where to log.</param>
-        public LookCoverWriteQuestionGenerator(IDicteeLogger? logger = null)
+        /// <param name="language">The language being practised; null for French.</param>
+        public LookCoverWriteQuestionGenerator(IDicteeLogger? logger = null, LanguagePack? language = null)
         {
             this.logger = logger ?? NullDicteeLogger.Instance;
+            this.language = language ?? LanguagePack.Default;
         }
 
         /// <inheritdoc />
@@ -94,7 +105,7 @@ namespace DicteeValley.Core.Questions
                         {
                             Id = "lcw:" + FrenchText.Key(text),
                             Type = QuestionType.LookCoverWrite,
-                            Instruction = "Regarde bien, puis écris de mémoire.",
+                            Instruction = this.language.T("q.lcw"),
                             Prompt = text,
                             Answer = text,
                             AnalyseLeadWord = true,

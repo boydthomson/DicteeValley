@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>DicteeValley</AssemblyName>
     <RootNamespace>DicteeValley</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -20,6 +20,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Seed word files are deployed with the mod; the parent drops new weeks into Mods/DicteeValley/words. -->
-    <None Update="words\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="words\**\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Language files: one JSON per language besides the built-in French. -->
+    <None Update="languages\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

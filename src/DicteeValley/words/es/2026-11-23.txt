@@ -1,0 +1,9 @@
+# Ejemplo: semana del 23 de noviembre (las líneas que empiezan por # se ignoran)
+dictado: 27 de noviembre de 2026
+
+palabras:
+el lápiz/los lápices, la canción/las canciones, un árbol/unos árboles, el corazón,
+la montaña, el niño, también, después, fácil, el pingüino.
+
+verbos imperfecto:
+ser, ir, tener, hablar, comer y vivir

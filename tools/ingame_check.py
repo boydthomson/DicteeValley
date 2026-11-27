@@ -145,8 +145,12 @@ if phase == "gate":
         st = state(proc)
         check("game continues after the summary", "menu=null" in st and "playerFree=True" in st, st)
         check("reward given", wait_for(r"Reward: 250g", 2))
-        time.sleep(9)
-        st = state(proc)
+        # An unfocused game runs at roughly half speed, so allow well over one 7-second clock tick.
+        for _ in range(8):
+            time.sleep(4)
+            st = state(proc)
+            if f"time={time0}" not in st:
+                break
         check("clock was paused during the quiz and runs afterwards", f"time={time0}" not in st and int(time0) == 600, f"start {time0}, now {st}")
         check("parent log written", (MOD / "progress.log").exists() and (MOD / "progress.json").exists())
     finally:
@@ -301,7 +305,9 @@ elif phase == "missions":
         send(proc, "th_exitmenu", 0.5)
         start = len(log_text())
         send(proc, "debug warp Town", 4)
+        print("      after warp to Town:", state(proc), flush=True)
         send(proc, "debug warp SeedShop", 4)
+        print("      after warp to SeedShop:", state(proc), flush=True)
         check("no second offer the same in-game day", wait_for(r"Entered Pierre's shop: 0 mission\(s\) left", 8, start) and not re.search(r"Pierre offers a mission", log_text()[start:]))
         check("mission recorded in the parent log", "PIERRE MISSION" in (MOD / "progress.log").read_text(encoding="utf-8"))
     finally:

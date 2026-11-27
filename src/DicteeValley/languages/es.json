@@ -1,0 +1,214 @@
+{
+  "Code": "es",
+  "Name": "Español",
+  "HeaderWords": [
+    "palabras",
+    "palabra",
+    "vocabulario"
+  ],
+  "HeaderTier": [
+    "nivel"
+  ],
+  "HeaderVerbs": [
+    "verbo"
+  ],
+  "HeaderHomophones": [
+    "homofon"
+  ],
+  "HeaderDate": [
+    "dictado",
+    "fecha"
+  ],
+  "VerbListAnd": [
+    "y",
+    "e"
+  ],
+  "TenseLeadIns": [
+    "en el ",
+    "en ",
+    "del ",
+    "de ",
+    "al ",
+    "el ",
+    "- ",
+    ": "
+  ],
+  "Tenses": [
+    {
+      "Key": "presente",
+      "Display": "presente",
+      "Aliases": [
+        "presente de indicativo",
+        "presente del indicativo"
+      ]
+    },
+    {
+      "Key": "imperfecto",
+      "Display": "pretérito imperfecto",
+      "Aliases": [
+        "imperfecto",
+        "copretérito",
+        "imperfecto de indicativo"
+      ]
+    },
+    {
+      "Key": "preterito",
+      "Display": "pretérito indefinido",
+      "Aliases": [
+        "pretérito",
+        "indefinido",
+        "pretérito perfecto simple",
+        "pasado simple",
+        "pasado"
+      ]
+    },
+    {
+      "Key": "futuro",
+      "Display": "futuro",
+      "Aliases": [
+        "futuro simple",
+        "futuro imperfecto"
+      ]
+    }
+  ],
+  "InfinitivePattern": "^\\p{L}*(ar|er|ir|ír)(se)?$",
+  "Months": [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre"
+  ],
+  "Persons": [
+    {
+      "Prompt": "yo",
+      "Pronouns": [
+        "yo"
+      ],
+      "Enabled": true
+    },
+    {
+      "Prompt": "tú",
+      "Pronouns": [
+        "tú"
+      ],
+      "Enabled": true
+    },
+    {
+      "Prompt": "él / ella / usted",
+      "Pronouns": [
+        "él",
+        "ella",
+        "usted"
+      ],
+      "Enabled": true
+    },
+    {
+      "Prompt": "nosotros",
+      "Pronouns": [
+        "nosotros",
+        "nosotras"
+      ],
+      "Enabled": true
+    },
+    {
+      "Prompt": "vosotros",
+      "Pronouns": [
+        "vosotros",
+        "vosotras"
+      ],
+      "Enabled": true
+    },
+    {
+      "Prompt": "ellos / ellas / ustedes",
+      "Pronouns": [
+        "ellos",
+        "ellas",
+        "ustedes"
+      ],
+      "Enabled": true
+    }
+  ],
+  "ElidedFirstPerson": "",
+  "Determiners": [
+    "el",
+    "la",
+    "los",
+    "las",
+    "un",
+    "una",
+    "unos",
+    "unas",
+    "lo",
+    "al",
+    "del"
+  ],
+  "ElidedLeads": [],
+  "ReflexiveLeads": [],
+  "AccentButtons": "á é í ó ú ü ñ ¿ ¡",
+  "SmallFontAsset": "Fonts/SmallFont.es-ES",
+  "BigFontAsset": "Fonts/SpriteFont1.es-ES",
+  "ConjugationsFile": "conjugations.es.json",
+  "MissionPitches": [
+    "Pierre: «¡He perdido todas mis etiquetas! ¿Me ayudas a escribirlas otra vez sin faltas?»",
+    "Pierre: «Un cliente muy exigente quiere un pedido escrito perfectamente. ¿Te encargas tú?»",
+    "Pierre: «Mi catálogo está lleno de errores... ¡Necesito a alguien que escriba bien!»",
+    "Pierre: «¡Misión especial de la tienda! Unas palabras por escribir y una buena recompensa.»"
+  ],
+  "Strings": {
+    "grade.correct": "¡Muy bien!",
+    "grade.empty": "Escribe tu respuesta y pulsa Intro.",
+    "grade.elision": "¡Casi!",
+    "grade.accents": "¡Casi! Revisa las tildes.",
+    "grade.leadMissing.det": "La palabra está bien escrita, pero falta el artículo.",
+    "grade.leadMissing.refl": "El verbo está bien escrito, pero falta el pronombre.",
+    "grade.leadWrong.det": "La palabra está bien escrita, pero revisa el artículo.",
+    "grade.leadWrong.refl": "El verbo está bien escrito, pero revisa el pronombre.",
+    "grade.wordWrong.det": "El artículo está bien, pero revisa cómo se escribe la palabra.",
+    "grade.wordWrong.refl": "El pronombre está bien, pero revisa cómo se escribe el verbo.",
+    "grade.wrong": "No del todo.",
+    "q.conjugate": "Conjuga el verbo.",
+    "q.plural": "Escribe el plural.",
+    "q.pluralPrompt": "{0} → en plural: …",
+    "q.lcw": "Mira bien y luego escribe de memoria.",
+    "menu.title": "Dictado",
+    "menu.missionTitle": "Misión de Pierre",
+    "menu.streak": "Racha: {0}",
+    "menu.correctAnswer": "La respuesta correcta:",
+    "menu.copyIt": "Cópiala para continuar.",
+    "menu.memorized": "Ya la sé (Intro)",
+    "menu.hidden": "La palabra está oculta.",
+    "menu.fromMemory": "Escríbela de memoria.",
+    "menu.validate": "Validar",
+    "menu.enterHint": "Intro: validar",
+    "menu.retypeOk": "¡Bien copiado! La repasaremos un poco más tarde.",
+    "menu.retypeBad": "Copia exactamente la respuesta correcta.",
+    "menu.perfect": "¡Sin faltas! ¡Bravo!",
+    "menu.bravo": "¡Bravo!",
+    "menu.continue": "Continuar (Intro)",
+    "menu.done": "Sesión terminada.",
+    "sum.score": "Respuestas correctas: {0}. Errores: {1}.",
+    "sum.reward": "Recompensa: {0} monedas de oro.",
+    "sum.rewardPerfect": "Recompensa: {0} monedas de oro + {1} de bonificación sin faltas.",
+    "sum.rewardAlready": "Ya has recibido la recompensa de hoy.",
+    "sum.streak": "Días seguidos: {0}.",
+    "sum.pierreWaiting": "Pasa a ver a Pierre: ¡tiene una misión para ti!",
+    "sum.review": "Para repasar: {0}.",
+    "mission.done": "¡Misión cumplida! Pierre está encantado.",
+    "mission.gift": "Regalo: {0}.",
+    "mission.bonus": "Bonificación sin faltas: {0}.",
+    "mission.friend": "Pierre te aprecia todavía más.",
+    "mission.offer": "Misión: {0} respuestas correctas. Recompensa: {1} monedas de oro y un regalo.",
+    "mission.yes": "¡Sí, acepto!",
+    "mission.no": "Más tarde",
+    "hud.mission": "¡Pierre tiene una misión para ti!",
+    "hud.bypass": "Dictado: sesión omitida (adulto)."
+  }
+}

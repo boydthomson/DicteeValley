@@ -7,10 +7,10 @@ using Xunit;
 
 namespace DicteeValley.Core.Tests
 {
-    /// <summary>Tests for <see cref="FrenchGrader"/>: accents, apostrophes, elision, articles.</summary>
+    /// <summary>Tests for <see cref="LanguageGrader"/>: accents, apostrophes, elision, articles.</summary>
     public class GraderTests
     {
-        private readonly FrenchGrader grader = new FrenchGrader();
+        private readonly LanguageGrader grader = new LanguageGrader();
 
         /// <summary>Build a look-cover-write style question for a word.</summary>
         private static Question Word(string text) => new Question { Id = "lcw:" + text, Answer = text, Prompt = text, AnalyseLeadWord = true };

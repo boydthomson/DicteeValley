@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using DicteeValley.Core.Language;
 using DicteeValley.Core.Model;
 using DicteeValley.Core.Text;
 
@@ -11,8 +12,11 @@ namespace DicteeValley.Core.Parsing
     /// <summary>Options for <see cref="WordListParser"/>.</summary>
     public sealed class ParseOptions
     {
-        /// <summary>The tense used for a <c>verbes:</c> section which does not name one.</summary>
-        public string DefaultTense { get; set; } = Tenses.Present;
+        /// <summary>The tense used for a verb section which does not name one; null or empty = the language's first tense.</summary>
+        public string? DefaultTense { get; set; }
+
+        /// <summary>The language of the file (section keywords, "and", tenses, month names). Defaults to French.</summary>
+        public LanguagePack Language { get; set; } = LanguagePack.Default;
 
         /// <summary>The year assumed for a dictée date written without one (e.g. "27 novembre"); null = unknown.</summary>
         public int? DefaultYear { get; set; }
@@ -31,18 +35,6 @@ namespace DicteeValley.Core.Parsing
 
         /// <summary>Item separators: comma, semicolon, or a period which ends a sentence.</summary>
         private static readonly Regex Separator = new Regex(@"[,;]|\.(?=\s|$)", RegexOptions.Compiled);
-
-        /// <summary>"et" between two verbs ("prendre et venir").</summary>
-        private static readonly Regex EtSeparator = new Regex(@"\s+et\s+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        /// <summary>An infinitive, optionally reflexive ("se succéder", "s'affronter").</summary>
-        private static readonly Regex Infinitive = new Regex(@"^(se |s')?\p{L}+(er|ir|re)$", RegexOptions.Compiled);
-
-        /// <summary>French month names, folded (no accents), in calendar order.</summary>
-        private static readonly string[] Months =
-        {
-            "janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"
-        };
 
         /// <summary>The kinds of section a file can contain.</summary>
         private enum SectionKind
@@ -138,7 +130,10 @@ namespace DicteeValley.Core.Parsing
         {
             string key = FrenchText.Fold(header);
 
-            if (key.StartsWith("palier", StringComparison.Ordinal))
+            LanguagePack language = options.Language;
+            bool StartsWithAny(List<string> prefixes) => prefixes.Any(prefix => key.StartsWith(FrenchText.Fold(prefix), StringComparison.Ordinal));
+
+            if (StartsWithAny(language.HeaderTier))
             {
                 // "palier 2 et 3" is for everyone (tier 2); "palier 3" is for palier 3 only.
                 int[] digits = key.Where(char.IsDigit).Select(c => c - '0').ToArray();
@@ -150,24 +145,28 @@ namespace DicteeValley.Core.Parsing
                 return new Section { Kind = SectionKind.Words, Tier = digits.Min() };
             }
 
-            if (key.StartsWith("verbe", StringComparison.Ordinal))
+            if (StartsWithAny(language.HeaderVerbs))
             {
-                // "verbes imparfait", "verbes à l'imparfait", or just "verbes" (config default tense).
-                string tenseText = key.StartsWith("verbes", StringComparison.Ordinal) ? key.Substring(6) : key.Substring(5);
-                string tense = Tenses.Canonical(tenseText);
+                // "verbes imparfait", "verbes à l'imparfait", "verbos en imperfecto", or just "verbes" (default tense):
+                // everything after the first word is the tense.
+                int space = key.IndexOf(' ');
+                string tense = language.CanonicalTense(space < 0 ? "" : key.Substring(space + 1));
                 if (tense.Length == 0)
-                    tense = Tenses.Canonical(options.DefaultTense);
+                    tense = language.CanonicalTense(options.DefaultTense);
+                if (tense.Length == 0)
+                    tense = language.DefaultTenseKey;
                 return new Section { Kind = SectionKind.Verbs, Tense = tense };
             }
 
-            if (key.StartsWith("homophone", StringComparison.Ordinal))
+            if (StartsWithAny(language.HeaderHomophones))
                 return new Section { Kind = SectionKind.Homophones };
 
             // "mots", "mots de dictée", "voici les mots" (the teacher's own wording) all start a word list.
-            if (Regex.IsMatch(key, @"\bmots?\b"))
+            string[] headerWords = key.Split(new[] { ' ', '\'' }, StringSplitOptions.RemoveEmptyEntries);
+            if (language.HeaderWords.Any(word => headerWords.Contains(FrenchText.Fold(word))))
                 return new Section { Kind = SectionKind.Words, Tier = 2 };
 
-            if (key.StartsWith("dictee", StringComparison.Ordinal))
+            if (StartsWithAny(language.HeaderDate))
                 return new Section { Kind = SectionKind.DicteeDate };
 
             return new Section { Kind = SectionKind.Unknown };
@@ -188,7 +187,7 @@ namespace DicteeValley.Core.Parsing
                     break;
 
                 case SectionKind.DicteeDate:
-                    DateOnly? date = ParseDate(content, options.DefaultYear);
+                    DateOnly? date = ParseDate(content, options.DefaultYear, options.Language);
                     if (date == null)
                         list.Warnings.Add(new ParseWarning(lineNo, content, "could not read the dictée date (use e.g. 2026-11-27 or \"27 novembre 2026\")"));
                     else
@@ -196,17 +195,17 @@ namespace DicteeValley.Core.Parsing
                     break;
 
                 case SectionKind.Words:
-                    foreach (string item in SplitItems(content, splitOnEt: false))
+                    foreach (string item in SplitItems(content, null))
                         AddWord(item, section.Tier, lineNo, list);
                     break;
 
                 case SectionKind.Verbs:
-                    foreach (string item in SplitItems(content, splitOnEt: true))
-                        AddVerb(item, section.Tense, lineNo, list);
+                    foreach (string item in SplitItems(content, options.Language.AndSeparator))
+                        AddVerb(item, section.Tense, lineNo, list, options.Language);
                     break;
 
                 case SectionKind.Homophones:
-                    foreach (string item in SplitItems(content, splitOnEt: false))
+                    foreach (string item in SplitItems(content, null))
                         AddHomophones(item, lineNo, list);
                     break;
             }
@@ -218,9 +217,9 @@ namespace DicteeValley.Core.Parsing
         /// cailloux"), because teachers write the list as sentences. Capitals elsewhere are kept.
         /// </remarks>
         /// <param name="content">The line content.</param>
-        /// <param name="splitOnEt">Whether " et " also separates items (verbs section only).</param>
+        /// <param name="andSeparator">A regex for the word "and", which also separates items (verbs section only); null elsewhere.</param>
         /// <returns>The cleaned, non-empty items.</returns>
-        private static IEnumerable<string> SplitItems(string content, bool splitOnEt)
+        private static IEnumerable<string> SplitItems(string content, Regex? andSeparator)
         {
             var items = new List<string>();
             int start = 0;
@@ -229,7 +228,7 @@ namespace DicteeValley.Core.Parsing
             void Take(int end, bool nextIsSentenceStart)
             {
                 string raw = content.Substring(start, end - start);
-                string[] parts = splitOnEt ? EtSeparator.Split(raw) : new[] { raw };
+                string[] parts = andSeparator != null ? andSeparator.Split(raw) : new[] { raw };
                 bool first = true;
                 foreach (string part in parts)
                 {
@@ -318,12 +317,13 @@ namespace DicteeValley.Core.Parsing
         /// <param name="tense">The canonical tense key.</param>
         /// <param name="lineNo">The 1-based line number.</param>
         /// <param name="list">The list being built.</param>
-        private static void AddVerb(string item, string tense, int lineNo, WeekList list)
+        /// <param name="language">The language of the file.</param>
+        private static void AddVerb(string item, string tense, int lineNo, WeekList list, LanguagePack language)
         {
             string verb = FrenchText.Key(item);
-            if (!Infinitive.IsMatch(verb))
+            if (!language.Infinitive.IsMatch(verb))
             {
-                list.Warnings.Add(new ParseWarning(lineNo, item, "not a verb infinitive (expected one word ending in -er, -ir or -re)"));
+                list.Warnings.Add(new ParseWarning(lineNo, item, "not a verb infinitive (expected one word with an infinitive ending)"));
                 return;
             }
 
@@ -359,9 +359,11 @@ namespace DicteeValley.Core.Parsing
         /// <summary>Read a date written as 2026-11-27, 27/11/2026, "27 novembre 2026" or "27 novembre".</summary>
         /// <param name="text">The date text.</param>
         /// <param name="defaultYear">The year to assume when none is written.</param>
+        /// <param name="language">The language of the month names; null for French.</param>
         /// <returns>The date, or null if it could not be read.</returns>
-        public static DateOnly? ParseDate(string? text, int? defaultYear)
+        public static DateOnly? ParseDate(string? text, int? defaultYear, LanguagePack? language = null)
         {
+            string[] months = (language ?? LanguagePack.Default).Months.Select(month => FrenchText.Fold(month)).ToArray();
             string cleaned = FrenchText.Fold(text).TrimEnd('.');
             if (cleaned.Length == 0)
                 return null;
@@ -370,11 +372,11 @@ namespace DicteeValley.Core.Parsing
             if (DateOnly.TryParseExact(cleaned, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly exact))
                 return exact;
 
-            // "vendredi 27 novembre 2026", "le 27 novembre", "1er décembre"
-            Match match = Regex.Match(cleaned, @"(\d{1,2})(?:er)?\s+([a-z]+)(?:\s+(\d{4}))?");
+            // "vendredi 27 novembre 2026", "le 27 novembre", "1er décembre", "27 de noviembre de 2026"
+            Match match = Regex.Match(cleaned, @"(\d{1,2})(?:er)?\s+(?:de\s+)?([a-z]+)(?:\s+(?:de\s+)?(\d{4}))?");
             if (match.Success)
             {
-                int month = Array.IndexOf(Months, match.Groups[2].Value) + 1;
+                int month = Array.IndexOf(months, match.Groups[2].Value) + 1;
                 int day = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
                 int? year = match.Groups[3].Success ? int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture) : defaultYear;
                 if (month >= 1 && year != null && day >= 1 && day <= DateTime.DaysInMonth(year.Value, month))
