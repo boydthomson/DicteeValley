@@ -1,7 +1,14 @@
 # Dictée Valley
 
-A SMAPI mod for Stardew Valley 1.6: once per real-life day, the first time a save is loaded, a French
-dictée practice session (10 correct answers by default) must be completed before play continues.
+A SMAPI mod for Stardew Valley 1.6: at the start of every in-game day, a French dictée practice session
+(10 correct answers by default) must be completed before play continues. Pierre also offers one optional
+dictée mission per in-game day in his shop, paying gold, a gift and friendship.
+
+In multiplayer the practice and missions run for every player whose computer has the mod (`EnableInMultiplayer`);
+the game cannot pause there, so the in-game clock keeps running during a quiz.
+
+`GateMode` in `config.json` chooses how often the practice is required: `InGameDay` (default), `RealDay`
+(once per real-life day) or `Off`. Mission size and rewards are the `Mission*` settings.
 
 ## Layout
 
@@ -61,6 +68,7 @@ on/ont, a/à
 | --- | --- |
 | `dictee_check` | Re-read the words folder and print the summary (file used, counts, skipped lines). |
 | `dictee_start [gate]` | Start a session now; `gate` makes it unskippable. |
+| `dictee_mission` | Start one of Pierre's missions now (ignores the daily limit). |
 | `dictee_bypass` | Parent escape hatch: close the practice menu (logged as bypassed). |
 | `dictee_reset` | Forget that today's practice was done. |
 

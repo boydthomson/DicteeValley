@@ -249,6 +249,64 @@ elif phase == "bypass":
     finally:
         quit_game(proc)
 
+elif phase == "missions":
+    proc = launch()
+    try:
+        check("gate runs in in-game-day mode", wait_for(r"Gate check: mode=InGameDay.*REQUIRED", 150))
+        check("gate opened", wait_for(r"Practice session started \(daily gate\)", 30))
+        time.sleep(1)
+        send(proc, "dictee_bypass", 1.5)
+        money0 = int(re.search(r"money=(-?\d+)", state(proc)).group(1))
+        start = len(log_text())
+        send(proc, "debug warp SeedShop", 4)
+        check("Pierre offers a mission in his shop", wait_for(r"Pierre offers a mission", 10, start))
+        st = state(proc)
+        check("offer is a question dialogue", "menu=DialogueBox" in st, st)
+        send(proc, f"th_shot {shots}/6_mission_offer.png")
+        send(proc, "th_answer oui", 1.5)
+        check("accepting starts the mission", wait_for(r"Practice session started \(Pierre mission\): 5 correct", 10, start))
+        time.sleep(0.8)
+        send(proc, f"th_shot {shots}/7_mission_question.png")
+
+        handled = None
+        deadline = time.time() + 120
+        while time.time() < deadline and not re.search(r"Pierre mission completed", log_text()[start:]):
+            asking = last_asking(start)
+            marker = (len(re.findall(r"Asking ", log_text())), asking)
+            if asking is None or marker == handled:
+                time.sleep(0.2)
+                continue
+            handled = marker
+            qid, prompt, expected = asking
+            time.sleep(1.0)
+            if qid.startswith("lcw:"):
+                time.sleep(0.8)
+                hide_from = len(log_text())
+                send(proc, "th_key Enter", 0.2)
+                wait_for(r"Word hidden", 8, hide_from)
+                time.sleep(0.3)
+            send(proc, f"th_type {expected}")
+            send(proc, "th_key Enter", 0.3)
+
+        check("mission completed after 5 correct answers", wait_for(r"Pierre mission completed: 5 correct, 0 miss", 5, start))
+        check("gift item given", wait_for(r"Reward item: ", 3, start))
+        check("perfect run gives a second (bonus) item", len(re.findall(r"Reward item: ", log_text()[start:])) == 2)
+        time.sleep(1.2)
+        send(proc, f"th_shot {shots}/8_mission_summary.png")
+        send(proc, "th_key Enter", 1.5)
+        st = state(proc)
+        money1 = int(re.search(r"money=(-?\d+)", st).group(1))
+        check("500 gold paid", money1 - money0 == 500, f"{money0} -> {money1}")
+        # Gifts may open an item menu if the inventory is full; close whatever is up before moving on.
+        send(proc, "th_exitmenu", 0.5)
+        start = len(log_text())
+        send(proc, "debug warp Town", 4)
+        send(proc, "debug warp SeedShop", 4)
+        check("no second offer the same in-game day", wait_for(r"Entered Pierre's shop: 0 mission\(s\) left", 8, start) and not re.search(r"Pierre offers a mission", log_text()[start:]))
+        check("mission recorded in the parent log", "PIERRE MISSION" in (MOD / "progress.log").read_text(encoding="utf-8"))
+    finally:
+        quit_game(proc)
+
 failed = [name for name, ok in results if not ok]
 print(f"\n{len(results) - len(failed)}/{len(results)} checks passed" + (f"; FAILED: {failed}" if failed else ""))
 sys.exit(1 if failed else 0)

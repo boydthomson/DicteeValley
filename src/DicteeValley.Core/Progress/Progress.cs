@@ -16,8 +16,17 @@ namespace DicteeValley.Core.Progress
         /// <summary>The in-game day key last satisfied, for the InGameDay gate mode.</summary>
         public string? LastInGameDayKey { get; set; }
 
-        /// <summary>The real date (yyyy-MM-dd) the gold reward was last given (one reward per real day).</summary>
-        public string? LastRewardDate { get; set; }
+        /// <summary>The gate period (real date or in-game day key) the gold reward was last given for: one reward per period.</summary>
+        public string? LastRewardKey { get; set; }
+
+        /// <summary>The in-game day key the mission counter below belongs to.</summary>
+        public string? MissionDayKey { get; set; }
+
+        /// <summary>How many Pierre missions were completed on <see cref="MissionDayKey"/>.</summary>
+        public int MissionsDoneThatDay { get; set; }
+
+        /// <summary>Total Pierre missions completed.</summary>
+        public int MissionsCompleted { get; set; }
 
         /// <summary>Consecutive real days with a completed session.</summary>
         public int Streak { get; set; }
@@ -176,6 +185,35 @@ namespace DicteeValley.Core.Progress
             state.Streak = state.LastCompletedDate == Format(today.AddDays(-1)) ? state.Streak + 1 : 1;
             state.BestStreak = Math.Max(state.BestStreak, state.Streak);
             state.LastCompletedDate = Format(today);
+        }
+    }
+
+    /// <summary>The pure rules for Pierre's missions: a limited number per in-game day.</summary>
+    public static class MissionRules
+    {
+        /// <summary>How many missions are still available today.</summary>
+        /// <param name="state">The saved progress.</param>
+        /// <param name="inGameDayKey">A key identifying the current save and in-game day.</param>
+        /// <param name="perDay">The configured number of missions per in-game day.</param>
+        /// <returns>The number of missions left (never negative).</returns>
+        public static int Remaining(ProgressState state, string inGameDayKey, int perDay)
+        {
+            int done = state.MissionDayKey == inGameDayKey ? state.MissionsDoneThatDay : 0;
+            return Math.Max(0, perDay - done);
+        }
+
+        /// <summary>Record a completed mission.</summary>
+        /// <param name="state">The progress to update.</param>
+        /// <param name="inGameDayKey">A key identifying the current save and in-game day.</param>
+        public static void MarkCompleted(ProgressState state, string inGameDayKey)
+        {
+            if (state.MissionDayKey != inGameDayKey)
+            {
+                state.MissionDayKey = inGameDayKey;
+                state.MissionsDoneThatDay = 0;
+            }
+            state.MissionsDoneThatDay++;
+            state.MissionsCompleted++;
         }
     }
 }

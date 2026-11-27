@@ -51,6 +51,12 @@ namespace DicteeValley
                 helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
                 helper.Events.GameLoop.ReturnedToTitle += this.OnReturnedToTitle;
                 helper.Events.Input.ButtonsChanged += this.OnButtonsChanged;
+                helper.Events.Player.Warped += (_, e) => this.Safely("Warped", () =>
+                {
+                    if (e.IsLocalPlayer)
+                        this.controller?.OnWarped(e.NewLocation?.Name);
+                });
+                helper.ConsoleCommands.Add("dictee_mission", "Start one of Pierre's dictée missions now (ignores the daily limit).", (_, _) => this.Safely("dictee_mission", () => this.Monitor.Log(this.controller?.StartMissionFromConsole() ?? "The mod did not start correctly.", LogLevel.Info)));
 
                 helper.ConsoleCommands.Add("dictee_check", "Re-read the words folder and print what was found (file used, counts, skipped lines).", this.CommandCheck);
                 helper.ConsoleCommands.Add("dictee_start", "Start a practice session now. Usage: dictee_start [gate] — add 'gate' to make it unskippable like the daily one.", this.CommandStart);

@@ -304,6 +304,25 @@ namespace DicteeValley.Core.Tests
             Assert.Equal(5, state.SessionsCompleted);
         }
 
+        /// <summary>Missions: a fixed number per in-game day, counted per day and in total.</summary>
+        [Fact]
+        public void Missions_AreLimitedPerInGameDay()
+        {
+            var state = new ProgressState();
+            Assert.Equal(2, MissionRules.Remaining(state, "save:1", 2));
+
+            MissionRules.MarkCompleted(state, "save:1");
+            Assert.Equal(1, MissionRules.Remaining(state, "save:1", 2));
+            MissionRules.MarkCompleted(state, "save:1");
+            Assert.Equal(0, MissionRules.Remaining(state, "save:1", 2));
+            Assert.Equal(0, MissionRules.Remaining(state, "save:1", 0));
+
+            Assert.Equal(2, MissionRules.Remaining(state, "save:2", 2)); // a new in-game day
+            MissionRules.MarkCompleted(state, "save:2");
+            Assert.Equal(1, state.MissionsDoneThatDay);
+            Assert.Equal(3, state.MissionsCompleted);
+        }
+
         /// <summary>The parent log writes both files, appends, and survives a corrupt progress.json.</summary>
         [Fact]
         public void ProgressLog_AppendsAndSurvivesCorruption()

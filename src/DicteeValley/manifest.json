@@ -1,7 +1,7 @@
 {
   "Name": "Dictée Valley",
   "Author": "Boyd",
-  "Version": "0.1.0",
+  "Version": "0.2.0",
   "Description": "Practise the weekly French dictée words and verb conjugations before playing.",
   "UniqueID": "Boyd.DicteeValley",
   "EntryDll": "DicteeValley.dll",

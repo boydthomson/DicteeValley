@@ -11,6 +11,10 @@ namespace DicteeValley
         /// <summary>Master switch. When false the mod does nothing except answer console commands.</summary>
         public bool Enabled { get; set; } = true;
 
+        /// <summary>Also run the daily practice and Pierre's missions in multiplayer (for each player whose computer has the mod).</summary>
+        /// <remarks>The game cannot pause in multiplayer, so the in-game clock keeps running during the quiz.</remarks>
+        public bool EnableInMultiplayer { get; set; } = true;
+
         /// <summary>The number of correct answers needed to finish a session.</summary>
         public int QuestionsPerSession { get; set; } = 10;
 
@@ -30,7 +34,7 @@ namespace DicteeValley
         public string DefaultTense { get; set; } = "présent";
 
         /// <summary>When the practice is required: RealDay (once per real day), InGameDay (every in-game morning) or Off.</summary>
-        public GateMode GateMode { get; set; } = GateMode.RealDay;
+        public GateMode GateMode { get; set; } = GateMode.InGameDay;
 
         /// <summary>How long a look-cover-write word stays visible, in seconds.</summary>
         public double ShowSeconds { get; set; } = 4;
@@ -38,7 +42,28 @@ namespace DicteeValley
         /// <summary>The share of each session taken from older weeks (0 to 1).</summary>
         public double ReviewShare { get; set; } = 0.2;
 
-        /// <summary>Gold given for the first completed session of a real day.</summary>
+        /// <summary>Offer dictée missions when the player walks into Pierre's shop.</summary>
+        public bool EnableMissions { get; set; } = true;
+
+        /// <summary>How many Pierre missions are available per in-game day.</summary>
+        public int MissionsPerDay { get; set; } = 1;
+
+        /// <summary>The number of correct answers needed to complete a mission.</summary>
+        public int MissionQuestions { get; set; } = 5;
+
+        /// <summary>Gold paid for a completed mission.</summary>
+        public int MissionGold { get; set; } = 500;
+
+        /// <summary>Friendship points gained with Pierre per mission (250 = one heart).</summary>
+        public int MissionFriendship { get; set; } = 50;
+
+        /// <summary>Items a mission can pay out, as "item id:count". One is picked at random.</summary>
+        public List<string> MissionItems { get; set; } = new List<string> { "(O)369:5", "(O)465:5", "(O)621:1", "(O)347:1", "(O)253:2", "(O)226:2" };
+
+        /// <summary>Bonus items for a mission with no mistakes, as "item id:count". One is picked at random.</summary>
+        public List<string> MissionPerfectItems { get; set; } = new List<string> { "(O)72:1", "(O)446:1", "(O)337:1", "(O)499:1" };
+
+        /// <summary>Gold given for the first completed session of each gate period (in-game day or real day).</summary>
         public int RewardGold { get; set; } = 250;
 
         /// <summary>Extra gold when that session had no mistakes.</summary>
@@ -92,6 +117,20 @@ namespace DicteeValley
                 fixes.Add("ParentBypassKey is not bound; using LeftControl + LeftShift + F9 so the menu can always be escaped.");
                 this.ParentBypassKey = KeybindList.Parse("LeftControl + LeftShift + F9");
             }
+            if (this.MissionQuestions < 1 || this.MissionQuestions > 30)
+            {
+                fixes.Add($"MissionQuestions {this.MissionQuestions} is out of range (1–30); using 5.");
+                this.MissionQuestions = 5;
+            }
+            if (this.MissionsPerDay < 0 || this.MissionGold < 0 || this.MissionFriendship < 0)
+            {
+                fixes.Add("Mission amounts cannot be negative; using 0.");
+                this.MissionsPerDay = Math.Max(0, this.MissionsPerDay);
+                this.MissionGold = Math.Max(0, this.MissionGold);
+                this.MissionFriendship = Math.Max(0, this.MissionFriendship);
+            }
+            this.MissionItems ??= new List<string>();
+            this.MissionPerfectItems ??= new List<string>();
             this.DefaultTense ??= "présent";
             this.AccentButtons ??= "";
             return fixes;

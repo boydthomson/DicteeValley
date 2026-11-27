@@ -69,6 +69,9 @@ namespace DicteeValley
         /// <summary>How long a look-cover-write word is shown, in milliseconds.</summary>
         private readonly double showMs;
 
+        /// <summary>The title shown in the header ("Dictée" or the mission name).</summary>
+        private readonly string title;
+
         /// <summary>The streak to display in the header.</summary>
         private readonly int streak;
 
@@ -147,8 +150,10 @@ namespace DicteeValley
         /// <param name="monitor">The SMAPI monitor.</param>
         /// <param name="onSessionFinished">Called once when the session finishes; returns the summary lines.</param>
         /// <param name="onFatalError">Called if the menu keeps failing and must be abandoned.</param>
-        public PracticeMenu(PracticeSession session, bool gated, double showSeconds, string accentButtons, int streak, IMonitor monitor, Func<List<string>> onSessionFinished, Action<Exception> onFatalError)
+        /// <param name="title">The title shown in the header.</param>
+        public PracticeMenu(PracticeSession session, bool gated, double showSeconds, string accentButtons, int streak, IMonitor monitor, Func<List<string>> onSessionFinished, Action<Exception> onFatalError, string title = "Dictée")
         {
+            this.title = title;
             this.session = session;
             this.gated = gated;
             this.showMs = showSeconds * 1000;
@@ -569,7 +574,7 @@ namespace DicteeValley
             int top = this.yPositionOnScreen + 40;
 
             // Header: progress on the left, streak on the right, progress bar underneath.
-            b.DrawString(this.smallFont, $"Dictée — {this.session.CorrectCount} / {this.session.Target}", new Vector2(left, top), Game1.textColor);
+            b.DrawString(this.smallFont, $"{this.title} — {this.session.CorrectCount} / {this.session.Target}", new Vector2(left, top), Game1.textColor);
             if (this.streak > 0)
             {
                 string streakText = $"Série : {this.streak} jour{(this.streak > 1 ? "s" : "")}";
@@ -634,13 +639,19 @@ namespace DicteeValley
             int y = this.yPositionOnScreen + 56;
             this.DrawCentered(b, this.bigFont, this.session.IsPerfect ? "Sans faute ! Bravo !" : "Bravo !", y, GoodColor);
             y += 84;
+            var wrappedLines = new List<string>();
             foreach (string line in this.summaryLines)
+                wrappedLines.AddRange(this.Wrap(line, this.width - 120));
+
+            // Tighten the line spacing when there are many lines or the window is short, so nothing runs into the button.
+            int available = this.wideButton.bounds.Y - 12 - y;
+            int step = Math.Max(26, Math.Min(40, available / Math.Max(1, wrappedLines.Count)));
+            foreach (string wrapped in wrappedLines)
             {
-                foreach (string wrapped in this.Wrap(line, this.width - 120))
-                {
-                    this.DrawCentered(b, this.smallFont, wrapped, y, Game1.textColor);
-                    y += 40;
-                }
+                if (y + 24 > this.wideButton.bounds.Y)
+                    break;
+                this.DrawCentered(b, this.smallFont, wrapped, y, Game1.textColor);
+                y += step;
             }
             this.DrawButton(b, this.wideButton, "Continuer (Entrée)");
         }

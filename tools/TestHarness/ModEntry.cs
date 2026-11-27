@@ -48,6 +48,19 @@ namespace DicteeTestHarness
             helper.ConsoleCommands.Add("th_state", "Print the game state.", (_, _) => this.Run(() =>
                 this.Say($"state menu={Game1.activeClickableMenu?.GetType().Name ?? "null"} readyToClose={Game1.activeClickableMenu?.readyToClose()} worldReady={Context.IsWorldReady} playerFree={Context.IsPlayerFree} time={Game1.timeOfDay} money={(Context.IsWorldReady ? Game1.player.Money : -1)} viewport={Game1.uiViewport.Width}x{Game1.uiViewport.Height}")));
             helper.ConsoleCommands.Add("th_shot", "Save a screenshot of the active menu: th_shot <file.png>.", (_, args) => this.Run(() => this.Shot(args[0])));
+            helper.ConsoleCommands.Add("th_answer", "Answer the open question dialogue with a response key, e.g. th_answer oui.", (_, args) => this.Run(() =>
+            {
+                if (Game1.activeClickableMenu is DialogueBox box)
+                {
+                    Game1.currentLocation.answerDialogue(new Response(args[0], args[0]));
+                    box.closeDialogue();
+                    this.Say($"answered '{args[0]}'");
+                }
+                else
+                {
+                    this.Say("no dialogue box is open");
+                }
+            }));
             helper.ConsoleCommands.Add("th_quit", "Quit the game without saving.", (_, _) => this.Run(() => Game1.game1.Exit()));
         }
 
