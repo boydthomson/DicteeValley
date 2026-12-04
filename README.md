@@ -273,6 +273,7 @@ en la entrada de `vosotros` y reinicia el juego.
 | `src/DicteeValley.Core/` | Pure quiz logic (parser, language packs, generators, grader, Leitner scheduler, session, gate rules). No game references. |
 | `src/DicteeValley/` | The SMAPI mod: `ModEntry`, `PracticeController` (gate, missions, rewards), `PracticeMenu`, config. |
 | `src/DicteeValley/words/`, `languages/`, `assets/` | Seed word files, language files and conjugation data, deployed with the mod. |
+| `src/DicteeValley.Web/` | The same core in the browser (Blazor WebAssembly), live at https://dictee.dyob.ca. `./deploy.sh` publishes it to LXC 104 on pve1 (home cluster). |
 | `tests/DicteeValley.Core.Tests/` | xUnit tests for the core, including the shipped French and Spanish data. |
 | `tools/TestHarness/`, `tools/ingame_check.py` | Dev-only in-game checks (never leave the harness installed for play). |
 | `spikes/` | The original risk-spike mod and its results. |
@@ -287,6 +288,16 @@ dotnet build src/DicteeValley    # builds, copies the mod into <game>/Mods/Dicte
 Close the game before building: the build overwrites the installed mod files.
 
 Progress (gate, streak, Leitner boxes) is stored in SMAPI global data, per computer and shared by all saves.
+
+### Web version
+
+`src/DicteeValley.Web` runs `DicteeValley.Core` unchanged in the browser: the word files in `src/DicteeValley/words/` and
+`assets/conjugations.json` are compiled in, written to the WebAssembly in-memory file system and read by the same
+`TextFileWordListSource`. Progress, settings and the session log live in the browser's localStorage. Parents can paste
+a week's list at `/parents` (same file format, it overrides the built-in file of that week on that device only) and
+"Vérifier" prints the `dictee_check` summary. To publish a new week for every device, add the `.txt` file to
+`src/DicteeValley/words/` and run `src/DicteeValley.Web/deploy.sh`. Keep `InvariantGlobalization` off: accent folding
+needs ICU.
 
 ## Licence
 

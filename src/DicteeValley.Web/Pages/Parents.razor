@@ -1,0 +1,165 @@
+@page "/parents"
+@using DicteeValley.Core.Progress
+@inject DicteeEngine Engine
+
+<section class="panel parents">
+    <h1>Espace parents</h1>
+
+    <h2>Liste de la semaine</h2>
+    <p class="small">Fichier <code>@fileName</code> (le lundi de la semaine). Même format que le mod Stardew :
+        <code>dictée: 2026-12-04</code>, <code>mots:</code>, <code>palier 3:</code>, <code>verbes imparfait:</code>.
+        Une barre oblique veut dire singulier/pluriel (<code>un bateau/des bateaux</code>). Les anciennes semaines servent à la révision.</p>
+    <div class="row">
+        <label>Semaine du
+            <input type="date" value="@monday.ToString("yyyy-MM-dd")" @onchange="OnWeekChanged" />
+        </label>
+        @if (isCustom)
+        {
+            <span class="tag">modifiée ici</span>
+            <button class="btn small" @onclick="RevertWeek">Revenir à la liste du site</button>
+        }
+        else if (isBuiltIn)
+        {
+            <span class="tag">liste du site</span>
+        }
+    </div>
+    <textarea @bind="text" rows="14" spellcheck="false"></textarea>
+    <div class="row">
+        <button class="btn primary" @onclick="SaveWeek">Enregistrer</button>
+        <button class="btn" @onclick="Check">Vérifier</button>
+        @if (saved != null)
+        {
+            <span class="good">@saved</span>
+        }
+    </div>
+    @if (checkLines.Count > 0)
+    {
+        <pre class="check">@string.Join("\n", checkLines)</pre>
+    }
+
+    <h2>Réglages</h2>
+    <div class="grid">
+        <label>Bonnes réponses pour la dictée du jour <input type="number" min="1" max="50" @bind="settings.QuestionsPerSession" /></label>
+        <label>Bonnes réponses pour une mission <input type="number" min="1" max="50" @bind="settings.MissionQuestions" /></label>
+        <label>Secondes pour regarder le mot <input type="number" min="1" max="20" step="0.5" @bind="settings.ShowSeconds" /></label>
+        <label>Part de révision (0 à 1) <input type="number" min="0" max="1" step="0.05" @bind="settings.ReviewShare" /></label>
+        <label><input type="checkbox" @bind="settings.EnableLookCoverWrite" /> Regarder, cacher, écrire</label>
+        <label><input type="checkbox" @bind="settings.EnablePlural" /> Pluriels</label>
+        <label><input type="checkbox" @bind="settings.EnableConjugation" /> Conjugaison</label>
+        <label><input type="checkbox" @bind="palier3" /> Mots du palier 3</label>
+        <label><input type="checkbox" @bind="settings.Speak" /> Lire les mots à voix haute</label>
+        <label><input type="checkbox" @bind="settings.Sounds" /> Effets sonores</label>
+    </div>
+    <button class="btn primary" @onclick="SaveSettings">Enregistrer les réglages</button>
+
+    <h2>Journal</h2>
+    <p class="small">Série : @Engine.LiveStreak (record @Engine.State.BestStreak) · séances finies : @Engine.State.SessionsCompleted · missions : @Engine.State.MissionsCompleted</p>
+    @if (hardest.Count > 0)
+    {
+        <p class="small">Le plus difficile : @string.Join(", ", hardest)</p>
+    }
+    @if (sessions.Count == 0)
+    {
+        <p class="small">Aucune séance pour l'instant.</p>
+    }
+    @foreach (SessionRecord s in sessions)
+    {
+        <details>
+            <summary>@s.Date · @s.Outcome · @s.CorrectCount bonnes, @s.MissCount erreur(s)</summary>
+            <pre class="check">@ProgressLogFiles.FormatText(s)</pre>
+        </details>
+    }
+    <div class="row">
+        <button class="btn small" @onclick="() => Reset(false)">Refaire la dictée du jour</button>
+        <button class="btn small danger" @onclick="() => Reset(true)">Tout effacer (progrès et journal)</button>
+    </div>
+</section>
+
+@code {
+    private DateOnly monday = DicteeEngine.ThisMonday;
+    private string fileName = "";
+    private string text = "";
+    private bool isCustom;
+    private bool isBuiltIn;
+    private string? saved;
+    private List<string> checkLines = new();
+    private WebSettings settings = new();
+    private bool palier3;
+    private List<SessionRecord> sessions = new();
+    private List<string> hardest = new();
+
+    protected override void OnInitialized()
+    {
+        LoadWeek();
+        LoadSettings();
+        LoadJournal();
+    }
+
+    private void LoadWeek()
+    {
+        fileName = monday.ToString("yyyy-MM-dd") + ".txt";
+        isCustom = Engine.CustomWeeks().ContainsKey(fileName);
+        isBuiltIn = DicteeEngine.BuiltInWeeks().ContainsKey(fileName);
+        text = Engine.WeekText(fileName) ?? $"# Semaine du {monday:yyyy-MM-dd}\ndictée: {monday.AddDays(4):yyyy-MM-dd}\n\nmots:\n\n\nverbes présent:\n";
+        saved = null;
+        checkLines.Clear();
+    }
+
+    private void OnWeekChanged(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString(), out DateOnly picked))
+        {
+            int back = ((int)picked.DayOfWeek + 6) % 7;
+            monday = picked.AddDays(-back);
+            LoadWeek();
+        }
+    }
+
+    private void SaveWeek()
+    {
+        Engine.SaveCustomWeek(fileName, text);
+        isCustom = true;
+        saved = "Enregistré.";
+        Check();
+    }
+
+    private void RevertWeek()
+    {
+        Engine.DeleteCustomWeek(fileName);
+        LoadWeek();
+    }
+
+    private void Check() => checkLines = Engine.Check();
+
+    private void LoadSettings()
+    {
+        WebSettings s = Engine.Settings;
+        settings = new WebSettings
+        {
+            QuestionsPerSession = s.QuestionsPerSession, MissionQuestions = s.MissionQuestions, Tiers = s.Tiers.ToList(),
+            EnableConjugation = s.EnableConjugation, EnablePlural = s.EnablePlural, EnableLookCoverWrite = s.EnableLookCoverWrite,
+            ShowSeconds = s.ShowSeconds, ReviewShare = s.ReviewShare, Speak = s.Speak, Sounds = s.Sounds
+        };
+        palier3 = settings.Tiers.Contains(3);
+    }
+
+    private void SaveSettings()
+    {
+        settings.Tiers = palier3 ? new List<int> { 2, 3 } : new List<int> { 2 };
+        Engine.SaveSettings(settings);
+        LoadSettings();
+        saved = null;
+    }
+
+    private void LoadJournal()
+    {
+        sessions = Engine.Sessions().AsEnumerable().Reverse().Take(30).ToList();
+        hardest = Engine.State.MissCounts.OrderByDescending(kv => kv.Value).Take(10).Select(kv => $"{kv.Key} ({kv.Value})").ToList();
+    }
+
+    private void Reset(bool everything)
+    {
+        Engine.Reset(everything);
+        LoadJournal();
+    }
+}

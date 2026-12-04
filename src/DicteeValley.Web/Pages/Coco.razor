@@ -1,0 +1,430 @@
+@page "/coco"
+@implements IDisposable
+@inject DicteeEngine Engine
+@inject IJSRuntime JS
+
+@* Coco le perroquet: a by-ear dictation mini game. Every secret happens only on a correct answer. *@
+<section class="panel coco-game @(disco ? "disco" : "")">
+    <header class="quiz-head">
+        <span class="count">🦜 Coco <b>🍪 @crackers / @Goal</b></span>
+        @if (combo >= 2)
+        {
+            <span class="combo" @key="combo">🔥 @combo</span>
+        }
+        <span class="head-tools">
+            <button class="icon" data-keep-focus title="Sons" @onclick="ToggleSounds">@(Engine.Settings.Sounds ? "🔔" : "🔕")</button>
+            <a class="icon quit" href="" title="Retour">✕</a>
+        </span>
+    </header>
+
+    <div class="perch-area">
+        @if (feathers >= 5)
+        {
+            <span class="nest" title="@feathers 🪶">🪺
+                @if (feathers >= 15)
+                {
+                    <span class="chick">🐣</span>
+                }
+            </span>
+        }
+        <div class="coco @cocoMood @(golden ? "golden" : "")" @key="@("mood" + moodKey)">
+            @if (hat != null)
+            {
+                <span class="hat">@hat</span>
+            }
+            <span class="bird">🦜</span>
+        </div>
+        @if (bubble != null)
+        {
+            <div class="coco-bubble" @key="@("bubble" + bubbleKey)">@bubble</div>
+        }
+        @if (featherDrop)
+        {
+            <span class="feather-drop" @key="@("feather" + featherKey)">🪶</span>
+        }
+        @if (rainbow)
+        {
+            <div class="rainbow-trail" @key="@("rainbow" + rainbowKey)"></div>
+        }
+    </div>
+
+    @if (state == GameState.Intro)
+    {
+        <p class="instr">Coco répète tout ce qu'il entend… mais il ne sait pas écrire !</p>
+        <p class="instr">Écoute le mot et écris-le pour lui. Chaque bonne réponse lui donne un biscuit 🍪.</p>
+        @if (words.Count == 0)
+        {
+            <p class="bad">Pas de mots cette semaine. Ajoute une liste dans l'espace parents.</p>
+        }
+        else
+        {
+            <button class="btn primary wide" data-kbd @onclick="Begin">🦜 On joue !</button>
+        }
+    }
+    else if (state == GameState.Done)
+    {
+        <h1 class="good wobble">Coco est rassasié !</h1>
+        @foreach (string line in endLines)
+        {
+            <p>@line</p>
+        }
+        <div class="actions">
+            <button class="btn primary wide" data-kbd @onclick="Begin">🔁 Encore !</button>
+            <a class="btn wide" href="">🏡 Retour</a>
+        </div>
+    }
+    else if (current != null)
+    {
+        @if (retyping)
+        {
+            <p class="instr">Coco a entendu :</p>
+            <p class="prompt good">@current.Answer</p>
+            <p class="instr">Recopie-le pour lui apprendre.</p>
+        }
+        else
+        {
+            <p class="instr">👂 Écoute bien et écris ce que Coco dit.</p>
+        }
+        <div class="feedback-row">
+            @if (cheer != null)
+            {
+                <span class="cheer" @key="cheerKey">@cheer</span>
+            }
+            <p class="feedback @feedbackClass">@feedback</p>
+        </div>
+        <div class="answer-row">
+            <input id="answer" class="answer" value="@answer" @oninput="e => answer = e.Value?.ToString() ?? string.Empty" @onkeydown="OnKey"
+                   placeholder="Le mot de Coco" lang="fr" inputmode="text" enterkeyhint="done"
+                   autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" />
+            <button class="btn primary ok" data-keep-focus title="Valider" @onclick="Submit"><span class="ok-long">Valider</span><span class="ok-short">✓</span></button>
+        </div>
+        <div class="tools @(accentsOpen ? "open" : "")">
+            <button class="key speak" data-keep-focus title="Répète !" @onclick="Repeat">🔁 Répète !</button>
+            <button class="key toggle" data-keep-focus title="Accents" @onclick="() => accentsOpen = !accentsOpen">@(accentsOpen ? "✕" : "é à ç")</button>
+            @foreach (string accent in accents)
+            {
+                <button class="key acc" data-keep-focus @onclick="() => InsertAccent(accent)">@accent</button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private enum GameState { Intro, Playing, Done }
+
+    private const int Goal = 10;
+    private static readonly string[] Hats = { "🎩", "👑", "🎀", "🧢", "🎓", "🌺" };
+    private static readonly string[] Cheers = { "Bravo !", "Coco content !", "Croc croc 🍪", "Miam !", "Super !", "Trop fort !", "Génial !" };
+
+    private readonly Random random = new();
+    private GameState state = GameState.Intro;
+    private List<Question> words = new();
+    private List<Question> queue = new();
+    private Question? current;
+    private List<string> accents = new();
+    private List<string> endLines = new();
+    private string answer = "";
+    private string feedback = "";
+    private string feedbackClass = "";
+    private string? cheer;
+    private string? bubble;
+    private string? hat;
+    private string cocoMood = "idle";
+    private int moodKey, bubbleKey, cheerKey, featherKey, rainbowKey;
+    private int crackers, combo, misses, feathers;
+    private bool retyping, firstTry = true, golden, disco, featherDrop, rainbow, accentsOpen, focusPending;
+    private DateTime spokenAt = DateTime.Now;
+    private CancellationTokenSource? moodTimer;
+    private List<string> secretsToday = new();
+
+    protected override void OnInitialized()
+    {
+        accents = Engine.Language.AccentButtons.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        words = Engine.CocoWords();
+        feathers = Engine.GetData("coco.feathers", () => 0);
+        hat = Engine.GetData<string?>("coco.hat", () => null);
+        bubble = "Coco ! Coco !";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusPending)
+            return;
+        focusPending = false;
+        await JS.InvokeVoidAsync("dictee.focus", "answer");
+    }
+
+    private void Begin()
+    {
+        crackers = combo = misses = 0;
+        golden = disco = false;
+        secretsToday.Clear();
+        queue = words.OrderBy(_ => random.Next()).ToList();
+        state = GameState.Playing;
+        bubble = null;
+        Sound("start");
+        NextWord();
+    }
+
+    private void NextWord()
+    {
+        if (queue.Count == 0)
+            queue = words.OrderBy(_ => random.Next()).ToList();
+        current = queue[0];
+        queue.RemoveAt(0);
+        retyping = false;
+        firstTry = true;
+        answer = "";
+        focusPending = true;
+        _ = SayAfter(current.Answer, 350);
+    }
+
+    private async Task SayAfter(string text, int ms)
+    {
+        await Task.Delay(ms);
+        Mood("talk", 900);
+        await JS.InvokeVoidAsync("dictee.speak", text, 1.0);
+        spokenAt = DateTime.Now;
+        StateHasChanged();
+    }
+
+    private void Repeat()
+    {
+        if (current == null)
+            return;
+        Mood("talk", 900);
+        _ = JS.InvokeVoidAsync("dictee.speak", current.Answer, 1.0).AsTask();
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            Submit();
+    }
+
+    private void Submit()
+    {
+        if (current == null || state != GameState.Playing || answer.Trim().Length == 0)
+            return;
+        GradeResult result = Engine.Grade(current, answer);
+        focusPending = true;
+
+        if (retyping)
+        {
+            if (result.IsCorrect)
+            {
+                Sound("tap");
+                feedback = "Coco a compris ! Il te le redemandera.";
+                feedbackClass = "good";
+                queue.Insert(Math.Min(3, queue.Count), current);
+                NextWord();
+            }
+            else
+            {
+                Sound("bad");
+                Shake();
+                feedback = "Recopie exactement le mot.";
+                feedbackClass = "bad";
+            }
+            answer = "";
+            return;
+        }
+
+        if (!result.IsCorrect)
+        {
+            combo = 0;
+            misses++;
+            firstTry = false;
+            retyping = true;
+            answer = "";
+            cheer = null;
+            Sound("bad");
+            Shake();
+            Mood("tilt", 1200);
+            Bubble("Hein ? Coco pas comprendre…");
+            feedback = result.Feedback;
+            feedbackClass = result.Verdict == Verdict.Wrong ? "bad" : "almost";
+            _ = JS.InvokeVoidAsync("dictee.speak", current.Answer, 1.0).AsTask();
+            return;
+        }
+
+        // ---------- Correct: this is where every secret lives. ----------
+        crackers++;
+        combo++;
+        answer = "";
+        feedback = "";
+        Sound(combo >= 3 ? "combo" : "good");
+        Cheer(Cheers[random.Next(Cheers.Length)]);
+        Mood("happy", 700);
+        Bubble("🍪 Croc !");
+        double seconds = (DateTime.Now - spokenAt).TotalSeconds;
+        string word = current.Answer;
+
+        // Secret: sometimes Coco squawks the word back in his parrot voice.
+        if (random.Next(3) == 0)
+        {
+            Bubble($"« {word} ! {word} ! »");
+            _ = Delayed(500, () => JS.InvokeVoidAsync("dictee.speak", word, 1.6).AsTask());
+        }
+
+        // Secret: a super fast answer makes Coco loop the loop.
+        if (firstTry && seconds < 2.0 + 0.3 * word.Length)
+        {
+            Mood("loop", 1100);
+            Cheer("⚡ Turbo !");
+            Secret("turbo");
+        }
+
+        // Secret: a word with accents, spelled right, makes Coco drop a feather (5 = a nest, 15 = a chick).
+        if (word.Any(c => c > 127 && char.IsLetter(c)))
+        {
+            feathers++;
+            Engine.SetData("coco.feathers", feathers);
+            featherDrop = true;
+            featherKey++;
+            Sound("feather");
+            if (feathers == 5)
+                Bubble("Une plume… et un nid ! 🪺");
+            else if (feathers == 15)
+                Bubble("Cui cui ! Un bébé ! 🐣");
+            Secret("feather");
+        }
+
+        // Secret: combos.
+        if (combo == 3)
+        {
+            Mood("dance", 2400);
+            Sound("dance");
+            Cheer("💃 Coco danse !");
+            Secret("dance");
+        }
+        else if (combo == 5)
+        {
+            List<string> owned = Engine.GetData("coco.hats", () => new List<string>());
+            string next = Hats.FirstOrDefault(h => !owned.Contains(h)) ?? Hats[random.Next(Hats.Length)];
+            if (!owned.Contains(next))
+                owned.Add(next);
+            Engine.SetData("coco.hats", owned);
+            hat = next;
+            Engine.SetData("coco.hat", hat);
+            Mood("hop", 1200);
+            Cheer($"Nouveau chapeau ! {next}");
+            Sound("combo");
+            Secret("hat");
+        }
+        else if (combo == 7)
+        {
+            rainbow = true;
+            rainbowKey++;
+            Mood("fly", 2200);
+            Cheer("🌈 Vol arc-en-ciel !");
+            Sound("disco");
+            Secret("rainbow");
+        }
+        else if (combo == 10)
+        {
+            golden = true;
+            Cheer("✨ Coco d'or ! ✨");
+            _ = JS.InvokeVoidAsync("dictee.confetti", 80).AsTask();
+            Sound("win");
+            Secret("golden");
+        }
+
+        if (crackers >= Goal)
+        {
+            _ = Delayed(1300, () => { Finish(); return Task.CompletedTask; });
+            return;
+        }
+        _ = Delayed(900, () => { NextWord(); return Task.CompletedTask; });
+    }
+
+    private void Finish()
+    {
+        state = GameState.Done;
+        current = null;
+        endLines.Clear();
+        endLines.Add($"🍪 {crackers} biscuits · {(misses == 0 ? "aucune erreur" : $"{misses} erreur(s)")} · 🪶 {feathers} plume(s)");
+        if (misses == 0)
+        {
+            // Secret: a perfect round turns the page into a disco.
+            disco = true;
+            Bubble("🪩 Disco Coco !");
+            Sound("disco");
+            Secret("disco");
+        }
+        if (Engine.GiveSticker("🦜"))
+            endLines.Add("🦜 Coco rejoint ton album d'autocollants !");
+        if (secretsToday.Count > 0)
+            endLines.Add($"🔍 Secrets découverts : {secretsToday.Count}. Il y en a d'autres…");
+        else
+            endLines.Add("🔍 Coco cache des secrets. Essaie d'enchaîner les bonnes réponses…");
+        _ = JS.InvokeVoidAsync("dictee.confetti", misses == 0 ? 150 : 70).AsTask();
+        Sound("win");
+        StateHasChanged();
+    }
+
+    private void Secret(string name)
+    {
+        if (!secretsToday.Contains(name))
+            secretsToday.Add(name);
+        List<string> found = Engine.GetData("coco.secrets", () => new List<string>());
+        if (!found.Contains(name))
+        {
+            found.Add(name);
+            Engine.SetData("coco.secrets", found);
+        }
+    }
+
+    private void Mood(string mood, int ms)
+    {
+        cocoMood = mood;
+        moodKey++;
+        moodTimer?.Cancel();
+        var cts = new CancellationTokenSource();
+        moodTimer = cts;
+        _ = Task.Delay(ms, cts.Token).ContinueWith(t =>
+        {
+            if (!t.IsCanceled)
+                InvokeAsync(() => { cocoMood = "idle"; featherDrop = false; rainbow = false; StateHasChanged(); });
+        }, TaskScheduler.Default);
+    }
+
+    private void Bubble(string text)
+    {
+        bubble = text;
+        bubbleKey++;
+    }
+
+    private void Cheer(string text)
+    {
+        cheer = text;
+        cheerKey++;
+    }
+
+    private async Task Delayed(int ms, Func<Task> then)
+    {
+        await Task.Delay(ms);
+        await InvokeAsync(async () => { await then(); StateHasChanged(); });
+    }
+
+    private async Task InsertAccent(string accent)
+    {
+        answer = await JS.InvokeAsync<string>("dictee.insert", "answer", accent);
+    }
+
+    private void Sound(string name)
+    {
+        if (Engine.Settings.Sounds)
+            _ = JS.InvokeVoidAsync("dictee.sound", name).AsTask();
+    }
+
+    private void Shake() => _ = JS.InvokeVoidAsync("dictee.shake", "answer").AsTask();
+
+    private void ToggleSounds()
+    {
+        Engine.Settings.Sounds = !Engine.Settings.Sounds;
+        Engine.SaveSettings(Engine.Settings);
+    }
+
+    public void Dispose() => moodTimer?.Cancel();
+}
