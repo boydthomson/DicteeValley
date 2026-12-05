@@ -1,9 +1,31 @@
 @page "/parents"
 @using DicteeValley.Core.Progress
 @inject DicteeEngine Engine
+@inject SharedLists Lists
+@inject IJSRuntime JS
+@inject NavigationManager Nav
 
 <section class="panel parents">
     <h1>Espace parents</h1>
+
+    <h2>Les listes</h2>
+    <p class="small">Les listes de Mme Céline sont sur le site pour tout le monde. Vos propres listes restent sur cet appareil ;
+        « Partager » en garde une copie sur le site avec un code, pour l'ouvrir sur un autre appareil ou la donner à d'autres familles.</p>
+    <div class="week-chips">
+        @foreach (WeekChip c in chips)
+        {
+            <button class="chip @(c.File == fileName ? "on" : "") @c.Kind" @onclick="() => PickWeek(c.Monday)">
+                @c.Monday.ToString("d MMM", DicteeEngine.Fr) <small>@c.Label</small>
+            </button>
+        }
+    </div>
+    <div class="row">
+        <label>Ouvrir une liste partagée
+            <input class="code-input" placeholder="CODE" maxlength="12" autocapitalize="characters" autocomplete="off"
+                   @bind="openCode" @bind:event="oninput" @onkeydown="OpenCodeKey" />
+        </label>
+        <button class="btn small" disabled="@string.IsNullOrWhiteSpace(openCode)" @onclick="OpenCode">Ouvrir</button>
+    </div>
 
     <h2>Liste de la semaine</h2>
     <p class="small">Fichier <code>@fileName</code> (le lundi de la semaine). Même format que le mod Stardew :
@@ -15,23 +37,46 @@
         </label>
         @if (isCustom)
         {
-            <span class="tag">modifiée ici</span>
-            <button class="btn small" @onclick="RevertWeek">Revenir à la liste du site</button>
+            <span class="tag">@(isBuiltIn ? "modifiée sur cet appareil" : "ma liste, sur cet appareil")</span>
+            @if (isBuiltIn)
+            {
+                <button class="btn small" @onclick="RevertWeek">Revenir à la liste de Mme Céline</button>
+            }
+            else
+            {
+                <button class="btn small danger" @onclick="RevertWeek">Supprimer cette liste</button>
+            }
         }
         else if (isBuiltIn)
         {
-            <span class="tag">liste du site</span>
+            <span class="tag official">liste officielle de Mme Céline</span>
         }
     </div>
     <textarea @bind="text" rows="14" spellcheck="false"></textarea>
     <div class="row">
         <button class="btn primary" @onclick="SaveWeek">Enregistrer</button>
         <button class="btn" @onclick="Check">Vérifier</button>
+        <button class="btn" @onclick="Share" disabled="@sharing">🔗 Partager</button>
         @if (saved != null)
         {
             <span class="good">@saved</span>
         }
     </div>
+    @if (shareCode != null)
+    {
+        <div class="share-box">
+            <div>Code : <strong class="code">@shareCode</strong></div>
+            <div class="small"><a href="@Lists.Link(shareCode)">@Lists.Link(shareCode)</a></div>
+            <div class="row">
+                <button class="btn small primary" @onclick="ShareLink">@(shareDone ?? "Envoyer le lien")</button>
+            </div>
+            <p class="small">Le code ouvre cette version de la liste. Si vous la modifiez, partagez-la de nouveau pour avoir un nouveau code.</p>
+        </div>
+    }
+    @if (shareError != null)
+    {
+        <p class="small warn">@shareError</p>
+    }
     @if (checkLines.Count > 0)
     {
         <pre class="check">@string.Join("\n", checkLines)</pre>
@@ -87,6 +132,14 @@
     private bool palier3;
     private List<SessionRecord> sessions = new();
     private List<string> hardest = new();
+    private List<WeekChip> chips = new();
+    private string? openCode;
+    private bool sharing;
+    private string? shareCode;
+    private string? shareError;
+    private string? shareDone;
+
+    private sealed record WeekChip(DateOnly Monday, string File, string Kind, string Label);
 
     protected override void OnInitialized()
     {
@@ -103,6 +156,61 @@
         text = Engine.WeekText(fileName) ?? $"# Semaine du {monday:yyyy-MM-dd}\ndictée: {monday.AddDays(4):yyyy-MM-dd}\n\nmots:\n\n\nverbes présent:\n";
         saved = null;
         checkLines.Clear();
+        shareCode = shareError = shareDone = null;
+        LoadChips();
+    }
+
+    private void LoadChips()
+    {
+        Dictionary<string, string> custom = Engine.CustomWeeks();
+        Dictionary<string, string> builtIn = DicteeEngine.BuiltInWeeks();
+        chips = custom.Keys.Union(builtIn.Keys)
+            .Select(f => (File: f, Ok: DateOnly.TryParse(Path.GetFileNameWithoutExtension(f), out DateOnly d), Monday: d))
+            .Where(x => x.Ok)
+            .OrderByDescending(x => x.Monday)
+            .Select(x => builtIn.ContainsKey(x.File)
+                ? new WeekChip(x.Monday, x.File, "official", custom.ContainsKey(x.File) ? "Mme Céline, modifiée" : "Mme Céline")
+                : new WeekChip(x.Monday, x.File, "mine", "ma liste"))
+            .ToList();
+    }
+
+    private void PickWeek(DateOnly picked)
+    {
+        monday = picked;
+        LoadWeek();
+    }
+
+    private void OpenCode()
+    {
+        string code = new string((openCode ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        if (code.Length > 0)
+            Nav.NavigateTo("liste/" + code);
+    }
+
+    private void OpenCodeKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            OpenCode();
+    }
+
+    private async Task Share()
+    {
+        sharing = true;
+        shareError = shareDone = null;
+        if (Engine.WeekText(fileName) != text)
+            SaveWeek();
+        (string? code, string? error) = await Lists.Save(fileName, text);
+        shareCode = code;
+        shareError = error;
+        sharing = false;
+    }
+
+    private async Task ShareLink()
+    {
+        if (shareCode == null)
+            return;
+        string how = await JS.InvokeAsync<string>("dictee.share", Lists.Link(shareCode), "Liste de dictée");
+        shareDone = how switch { "shared" => "Envoyé ✓", "copied" => "Lien copié ✓", _ => null };
     }
 
     private void OnWeekChanged(ChangeEventArgs e)
@@ -120,6 +228,7 @@
         Engine.SaveCustomWeek(fileName, text);
         isCustom = true;
         saved = "Enregistré.";
+        LoadChips();
         Check();
     }
 

@@ -17,6 +17,23 @@
     <div id="blazor-error-ui">
         Oups, une erreur est survenue. <a href="" class="reload">Recharger</a>
     </div>
+    <!-- Swetrix traffic stats (cookieless) -->
+    <script src="https://swetrix.org/swetrix.js" defer></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        swetrix.init('1rUBOWJPApNB', {
+          apiURL: 'https://apiswetrix.words.my/log',
+        })
+        swetrix.trackViews()
+      })
+    </script>
+    <noscript>
+      <img
+        src="https://apiswetrix.words.my/log/noscript?pid=1rUBOWJPApNB"
+        alt=""
+        referrerpolicy="no-referrer-when-downgrade"
+      />
+    </noscript>
     <script src="js/dictee.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>

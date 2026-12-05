@@ -1,0 +1,105 @@
+@page "/liste/{Code}"
+@using DicteeValley.Core.Model
+@inject DicteeEngine Engine
+@inject SharedLists Lists
+
+<section class="panel parents shared">
+    @if (loading)
+    {
+        <h1>Liste partagée</h1>
+        <p class="loading">Chargement…</p>
+    }
+    else if (list == null)
+    {
+        <h1>Liste introuvable</h1>
+        <p>Aucune liste ne porte le code <code>@Code.ToUpperInvariant()</code>. Vérifiez le lien ou le code, puis réessayez.</p>
+        <div class="row"><a class="btn" href="parents">Espace parents</a></div>
+    }
+    else
+    {
+        <h1>📋 Liste partagée</h1>
+        <p class="center">Semaine du <strong>@WeekLabel(list.Semaine)</strong>
+            @if (preview?.DicteeDate is DateOnly d)
+            {
+                <span> · dictée le @d.ToString("dddd d MMMM", DicteeEngine.Fr)</span>
+            }
+        </p>
+
+        @if (preview != null)
+        {
+            <ul class="word-preview">
+                @foreach (WordEntry w in preview.Words)
+                {
+                    <li>@w.Text@(w.Plural != null ? " / " + w.Plural : "")</li>
+                }
+            </ul>
+            @foreach (VerbSet v in preview.Verbs)
+            {
+                <p class="small center">Verbes (@Engine.Language.TenseDisplay(v.Tense)) : @string.Join(", ", v.Infinitives)</p>
+            }
+        }
+
+        @if (added == null)
+        {
+            @if (replaces != null)
+            {
+                <p class="small warn">@replaces</p>
+            }
+            <div class="row center-row">
+                <button class="btn primary" @onclick="Add">➕ Ajouter à mes listes</button>
+                <a class="btn" href="">Non merci</a>
+            </div>
+            <p class="small center">La liste est gardée sur cet appareil, dans ce navigateur.</p>
+        }
+        else
+        {
+            <p class="center good big">@(alreadyHad ? "Cette liste est déjà sur cet appareil." : "Ajoutée !") @added</p>
+            <div class="row center-row">
+                <a class="btn primary" href="">✏️ Commencer</a>
+                <a class="btn" href="parents">Espace parents</a>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    private bool loading = true;
+    private SharedLists.SharedList? list;
+    private WeekList? preview;
+    private string? replaces;
+    private string? added;
+    private bool alreadyHad;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        added = null;
+        alreadyHad = false;
+        list = await Lists.Get(Code);
+        if (list != null)
+        {
+            preview = Engine.Preview(list.Texte);
+            string? existing = Engine.WeekText(list.FileName);
+            if (existing != null && existing.Trim() == list.Texte.Trim())
+                { alreadyHad = true; added = Engine.WeekRole(list.FileName); }
+            else if (Engine.CustomWeeks().ContainsKey(list.FileName))
+                replaces = "Elle remplacera la liste de cette semaine que vous avez déjà enregistrée sur cet appareil.";
+            else if (existing != null)
+                replaces = "Elle remplacera la liste de Mme Céline pour cette semaine, sur cet appareil seulement.";
+        }
+        loading = false;
+    }
+
+    private void Add()
+    {
+        if (list == null)
+            return;
+        Engine.SaveCustomWeek(list.FileName, list.Texte);
+        added = Engine.WeekRole(list.FileName);
+    }
+
+    private static string WeekLabel(string week) =>
+        DateOnly.TryParse(week, out DateOnly d) ? d.ToString("d MMMM yyyy", DicteeEngine.Fr) : week;
+}

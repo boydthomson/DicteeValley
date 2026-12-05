@@ -1,0 +1,16 @@
+[Unit]
+Description=Dictée shared word lists (dictee.dyob.ca /api/)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/dictee-listes/listes.py
+User=www-data
+StateDirectory=dictee-listes
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

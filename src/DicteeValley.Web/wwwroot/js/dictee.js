@@ -68,6 +68,14 @@
     blur() {
       if (document.activeElement) document.activeElement.blur();
     },
+    /** Share a link: the phone's share sheet when there is one, otherwise copy it. Returns what happened. */
+    async share(url, title) {
+      if (navigator.share && isTouch) {
+        try { await navigator.share({ title, url }); return "shared"; }
+        catch (e) { if (e.name === "AbortError") return ""; }
+      }
+      try { await navigator.clipboard.writeText(url); return "copied"; } catch { return ""; }
+    },
     insert(id, text) {
       const el = document.getElementById(id);
       if (!el) return "";

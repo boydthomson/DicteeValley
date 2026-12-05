@@ -4,6 +4,7 @@ using DicteeValley.Core.Grading;
 using DicteeValley.Core.Language;
 using DicteeValley.Core.Logging;
 using DicteeValley.Core.Model;
+using DicteeValley.Core.Parsing;
 using DicteeValley.Core.Progress;
 using DicteeValley.Core.Questions;
 using DicteeValley.Core.Scheduling;
@@ -136,6 +137,27 @@ public sealed class DicteeEngine
             this.SyncWordFiles();
         }
     }
+
+    /// <summary>Parse a list for display (the same parser the session uses).</summary>
+    public WeekList Preview(string text) =>
+        WordListParser.Parse(text, new ParseOptions { Language = this.Language, DefaultYear = Today.Year });
+
+    /// <summary>How a week file is used today: this week's list, a review list, or one that starts later.</summary>
+    public string WeekRole(string fileName)
+    {
+        WordListLoadResult load = this.Load();
+        if (load.Current?.SourceName == fileName)
+            return "C'est la liste de la semaine.";
+        if (load.Review.Any(w => w.SourceName == fileName))
+            return "Elle sert à la révision.";
+        string week = Path.GetFileNameWithoutExtension(fileName);
+        return DateOnly.TryParse(week, out DateOnly monday) && monday > Today
+            ? $"Elle commencera le lundi {monday.ToString("d MMMM", Fr)}."
+            : "Elle n'est pas utilisée.";
+    }
+
+    /// <summary>French dates for display.</summary>
+    public static readonly System.Globalization.CultureInfo Fr = new("fr-CA");
 
     public void SaveSettings(WebSettings settings)
     {
